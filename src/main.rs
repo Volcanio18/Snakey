@@ -26,10 +26,29 @@ impl Add for Vec2 {
     }
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Direction {
+    Up,
+    Down,
+    Left,
+    Right,
+}
+
+impl From<Direction> for Vec2 {
+    fn from(dir: Direction) -> Vec2 {
+        match dir {
+            Direction::Up => Vec2 { x: 0, y: -1 },
+            Direction::Down => Vec2 { x: 0, y: 1 },
+            Direction::Left => Vec2 { x: -1, y: 0 },
+            Direction::Right => Vec2 { x: 1, y: 0 }
+        }
+    }
+}
+
 struct Snake {
     pos: VecDeque<Vec2>,
     color: Color,
-    dir: Vec2, // Direction, maybe shouldn't shorten it? Also might want to replace it with an enum.
+    dir: Direction,
 }
 
 pub fn main() {
@@ -57,7 +76,7 @@ pub fn main() {
             Vec2 { x: 2, y: 0 },
         ]),
         color: Color::RGB(51, 43, 251),
-        dir: Vec2 { x: 1, y: 0 },
+        dir: Direction::Right,
     };
 
     let mut apples : Vec<Vec2> = Vec::new();
@@ -80,10 +99,10 @@ pub fn main() {
                 Event::KeyDown { keycode: Some(keycode), .. } => {
                     snake.dir = match keycode {
                         Keycode::Escape => break 'running,
-                        Keycode::Z | Keycode::Up => Vec2 { x:  0, y: -1 },
-                        Keycode::S | Keycode::Down => Vec2 { x:  0, y:  1 },
-                        Keycode::Q | Keycode::Left => Vec2 { x: -1, y:  0 },
-                        Keycode::D | Keycode::Right => Vec2 { x:  1, y:  0 },
+                        Keycode::Z | Keycode::Up => Direction::Up,
+                        Keycode::S | Keycode::Down => Direction::Down,
+                        Keycode::Q | Keycode::Left => Direction::Left,
+                        Keycode::D | Keycode::Right => Direction::Right,
                         _ => continue,
                     };
                 }
@@ -122,7 +141,7 @@ pub fn main() {
             }
         }
 
-        
+
 
         canvas.set_draw_color(snake.color);
         for pos in snake.pos.iter() {
@@ -157,7 +176,7 @@ pub fn main() {
             last_upd = Instant::now();
         }
 
-        snake.pos.push_back(*snake.pos.back().unwrap() + snake.dir);
+        snake.pos.push_back(*snake.pos.back().unwrap() + snake.dir.into());
 
         for i in 0..apples.len() {
             let pos = *snake.pos.back().unwrap();
