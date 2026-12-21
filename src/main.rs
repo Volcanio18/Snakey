@@ -175,8 +175,8 @@ pub fn main() {
                         y: rand::random_range(0..(canvas.window().size().1 as i32 / CELL_SIZE - 1)),
                     };
                 }
-
                 apples.remove(i);
+                apples.push(apple);
                 continue 'running;
             }
         }
