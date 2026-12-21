@@ -26,10 +26,39 @@ impl Add for Vec2 {
     }
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Direction {
+    Up,
+    Down,
+    Left,
+    Right,
+}
+
+impl From<Direction> for Vec2 {
+    fn from(dir: Direction) -> Vec2 {
+        match dir {
+            Direction::Up => Vec2 { x: 0, y: -1 },
+            Direction::Down => Vec2 { x: 0, y: 1 },
+            Direction::Left => Vec2 { x: -1, y: 0 },
+            Direction::Right => Vec2 { x: 1, y: 0 },
+        }
+    }
+}
+
+impl Direction {
+    fn opposite_of(&self, dir: &Direction) -> bool {
+        (*self == Direction::Up && *dir == Direction::Down)
+            | (*self == Direction::Down && *dir == Direction::Up)
+            | (*self == Direction::Left && *dir == Direction::Right)
+            | (*self == Direction::Right && *dir == Direction::Left)
+    }
+}
+
 struct Snake {
     pos: VecDeque<Vec2>,
     color: Color,
-    dir: Vec2, // Direction, maybe shouldn't shorten it? Also might want to replace it with an enum.
+    dir: Direction,
+    next_dir: Direction,
 }
 
 pub fn main() {
@@ -51,7 +80,8 @@ pub fn main() {
     let mut snake = Snake {
         pos: VecDeque::from([Vec2 { x: 0, y: 0 }, Vec2 { x: 1, y: 0 }, Vec2 { x: 2, y: 0 }]),
         color: Color::RGB(51, 43, 251),
-        dir: Vec2 { x: 1, y: 0 },
+        dir: Direction::Right,
+        next_dir: Direction::Right,
     };
 
     let mut apples: Vec<Vec2> = Vec::new();
@@ -72,12 +102,12 @@ pub fn main() {
             match event {
                 Event::Quit { .. } => break 'running,
                 Event::KeyDown { keycode: Some(keycode), .. } => {
-                    snake.dir = match keycode {
+                    snake.next_dir = match keycode {
                         Keycode::Escape => break 'running,
-                        Keycode::Z | Keycode::Up => Vec2 { x: 0, y: -1 },
-                        Keycode::S | Keycode::Down => Vec2 { x: 0, y: 1 },
-                        Keycode::Q | Keycode::Left => Vec2 { x: -1, y: 0 },
-                        Keycode::D | Keycode::Right => Vec2 { x: 1, y: 0 },
+                        Keycode::Z | Keycode::Up => Direction::Up,
+                        Keycode::S | Keycode::Down => Direction::Down,
+                        Keycode::Q | Keycode::Left => Direction::Left,
+                        Keycode::D | Keycode::Right => Direction::Right,
                         _ => continue,
                     };
                 }
@@ -132,7 +162,13 @@ pub fn main() {
             last_upd = Instant::now();
         }
 
-        snake.pos.push_back(*snake.pos.back().unwrap() + snake.dir);
+        snake.dir = if snake.dir.opposite_of(&snake.next_dir) {
+            snake.dir
+        } else {
+            snake.next_dir
+        };
+
+        snake.pos.push_back(*snake.pos.back().unwrap() + snake.dir.into());
 
         for i in 0..apples.len() {
             let pos = *snake.pos.back().unwrap();
@@ -155,7 +191,6 @@ pub fn main() {
             }
         }
 
-        // TODO: prevent player from going backwards and instantly dying
         for i in 0..snake.pos.len() - 1 {
             let last_pos: Vec2 = *snake.pos.back().unwrap();
 
