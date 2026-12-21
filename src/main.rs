@@ -1,11 +1,42 @@
 use sdl3::event::Event;
 use sdl3::keyboard::Keycode;
 use sdl3::pixels::Color;
+
+use std::collections::VecDeque;
 use std::time::Duration;
+use std::time::Instant;
+
+use std::ops::Add;
+
+#[derive(Clone, Copy)]
+struct Vec2 {
+    x: i32,
+    y: i32,
+}
+
+impl Add for Vec2 {
+    type Output = Self;
+
+    fn add(self, vec: Self) -> Self::Output {
+        Self {
+            x: self.x + vec.x,
+            y: self.y + vec.y,
+        }
+    }
+}
+
+struct Snake {
+    pos: VecDeque<Vec2>,
+    color: Color,
+    dir: Vec2, // Direction, maybe shouldn't shorten it? Also might want to replace it with an enum.
+}
 
 pub fn main() {
-    const VERSION: &'static str = env!("CARGO_PKG_VERSION");
+    const _VERSION: &'static str = env!("CARGO_PKG_VERSION");
     const GAME_TITLE: &'static str = concat!("Snakey v", env!("CARGO_PKG_VERSION"));
+
+    const CELL_SIZE: i32 = 20; // Temporary
+    assert!(CELL_SIZE > 3);
 
     let sdl_context = sdl3::init().unwrap();
     let video_subsystem = sdl_context.video().unwrap();
@@ -18,15 +49,22 @@ pub fn main() {
 
     let mut canvas = window.into_canvas();
 
-    canvas.set_draw_color(Color::RGB(0, 255, 255));
-    canvas.clear();
-    canvas.present();
+    let mut snake = Snake {
+        pos: VecDeque::from([
+            Vec2 { x: 0, y: 0 },
+            Vec2 { x: 1, y: 0 },
+            Vec2 { x: 2, y: 0 },
+        ]),
+        color: Color::RGB(0, 0, 255),
+        dir: Vec2 { x: 1, y: 0 },
+    };
+
+    let mut last_upd = Instant::now();
+
     let mut event_pump = sdl_context.event_pump().unwrap();
-    let mut i = 0;
     'running: loop {
-        i = (i + 1) % 255;
-        canvas.set_draw_color(Color::RGB(i, 64, 255 - i));
-        canvas.clear();
+        std::thread::sleep(Duration::new(0, 1_000_000_000u32 / 60)); // Limits game to 60 frame / updates per sec.
+
         for event in event_pump.poll_iter() {
             match event {
                 Event::Quit { .. }
@@ -34,11 +72,51 @@ pub fn main() {
                     keycode: Some(Keycode::Escape),
                     ..
                 } => break 'running,
+                Event::KeyDown { // Ugly repetition, will fix.
+                    keycode: Some(Keycode::Z),
+                    ..
+                } => {snake.dir = Vec2 { x: 0, y: -1 };},
+                Event::KeyDown {
+                    keycode: Some(Keycode::S),
+                    ..
+                } => {snake.dir = Vec2 { x: 0, y: 1 };},
+                Event::KeyDown {
+                    keycode: Some(Keycode::Q),
+                    ..
+                } => {snake.dir = Vec2 { x: -1, y: 0 };},
+                Event::KeyDown {
+                    keycode: Some(Keycode::D),
+                    ..
+                } => {snake.dir = Vec2 { x: 1, y: 0 };},
                 _ => {}
             }
         }
 
+        canvas.set_draw_color(Color::RGB(0, 0, 0));
+        canvas.clear();
+
+        canvas.set_draw_color(snake.color);
+        for pos in snake.pos.iter() {
+            canvas
+                .draw_rect(sdl3::rect::Rect::new(
+                    pos.x * CELL_SIZE + 1,
+                    pos.y * CELL_SIZE + 1,
+                    CELL_SIZE as u32 - 2,
+                    CELL_SIZE as u32 - 2,
+                ))
+                .unwrap();
+        }
+
         canvas.present();
-        std::thread::sleep(Duration::new(0, 1_000_000_000u32 / 60));
+
+        // Only continue if last snake update was over 200ms ago
+        if last_upd.elapsed() < Duration::from_millis(200) {
+            continue;
+        } else {
+            last_upd = Instant::now();
+        }
+
+        snake.pos.push_back(snake.pos.back().copied().unwrap_or(Vec2 { x: 0, y: 0 }) + snake.dir);
+        snake.pos.pop_front();
     }
 }
