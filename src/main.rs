@@ -151,7 +151,14 @@ pub fn main() {
             }
         }
 
+        // TODO: prevent player from going backwards and instantly dying
+        for i in 0..snake.pos.len()-1 {
+            let last_pos : Vec2 = *snake.pos.back().unwrap();
 
+            if *snake.pos.get(i).unwrap() == last_pos {
+                break 'running;
+            }
+        }
 
         snake.pos.pop_front();
     }
