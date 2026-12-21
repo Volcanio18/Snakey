@@ -1,0 +1,141 @@
+name: Game CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build (${{ matrix.platform }})
+    runs-on: ${{ matrix.os }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            platform: linux
+
+          - os: windows-latest
+            platform: windows
+
+          - os: macos-latest
+            platform: macos
+
+    env:
+      GAME_BIN: snakey
+      GAME_NAME: snakey
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install Rust
+        uses: actions-rust-lang/setup-rust-toolchain@v2
+        with:
+          components: clippy, rustfmt
+
+      # Add SDL3 maybe ?
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Run Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Run tests
+        run: cargo test --workspace --all-targets
+
+      - name: Build release
+        run: cargo build --workspace --release
+
+      # Package Linux and macOS
+      - name: Package Unix build
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          package_dir="dist/${GAME_NAME}"
+          mkdir -p "$package_dir"
+
+          cp "target/release/${GAME_BIN}" "$package_dir/"
+
+          # Include game assets if the directory exists.
+          if [ -d assets ]; then
+            cp -R assets "$package_dir/"
+          fi
+
+          # Include documentation if present.
+          for file in README.md LICENSE; do
+            if [ -f "$file" ]; then
+              cp "$file" "$package_dir/"
+            fi
+          done
+
+          tar -czf "${GAME_NAME}-${{ matrix.platform }}.tar.gz" \
+            -C dist "$GAME_NAME"
+
+      # Package Windows
+      - name: Package Windows build
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $packageDir = "dist/$($env:GAME_NAME)"
+          New-Item -ItemType Directory -Force -Path $packageDir | Out-Null
+
+          Copy-Item "target/release/$($env:GAME_BIN).exe" `
+            -Destination $packageDir
+
+          if (Test-Path "assets") {
+            Copy-Item "assets" -Destination $packageDir -Recurse
+          }
+
+          foreach ($file in @("README.md", "LICENSE")) {
+            if (Test-Path $file) {
+              Copy-Item $file -Destination $packageDir
+            }
+          }
+
+          Compress-Archive -Path $packageDir `
+            -DestinationPath "$($env:GAME_NAME)-windows.zip" `
+            -Force
+
+      # Upload the packaged build
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ env.GAME_NAME }}-${{ matrix.platform }}
+          path: ${{ env.GAME_NAME }}-${{ matrix.platform }}.*
+          if-no-files-found: error
+          retention-days: 14
+
+  # Create a GitHub Release when a version tag is pushed.
+  release:
+    name: Publish Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download all builds
+        uses: actions/download-artifact@v8
+        with:
+          path: release-assets
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          generate_release_notes: true
+          files: |
+            release-assets/**/*.tar.gz
+            release-assets/**/*.zip
