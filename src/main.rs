@@ -33,16 +33,18 @@ struct Snake {
 }
 
 pub fn main() {
-    const _VERSION: &'static str = env!("CARGO_PKG_VERSION");
-    const GAME_TITLE: &'static str = concat!("Snakey v", env!("CARGO_PKG_VERSION"));
+    const _VERSION: &str = env!("CARGO_PKG_VERSION");
+    const GAME_TITLE: &str = concat!("Snakey v", env!("CARGO_PKG_VERSION"));
 
     const CELL_SIZE: i32 = 20; // Temporary
-    assert!(CELL_SIZE > 3);
+    const {
+        assert!(CELL_SIZE > 3);
+    }
 
     let sdl_context = sdl3::init().unwrap();
     let video_subsystem = sdl_context.video().unwrap();
 
-    let window = video_subsystem.window(&GAME_TITLE, 800, 600).position_centered().build().unwrap();
+    let window = video_subsystem.window(GAME_TITLE, 800, 600).position_centered().build().unwrap();
 
     let mut canvas = window.into_canvas();
 
@@ -101,10 +103,10 @@ pub fn main() {
         }
 
         // Out of bounds
-        if let Some(&head) = snake.pos.back() {
-            if head.x >= cols || head.x < 0 || head.y >= rows || head.y < 0 {
-                break 'running;
-            }
+        if let Some(&head) = snake.pos.back()
+            && (head.x >= cols || head.x < 0 || head.y >= rows || head.y < 0)
+        {
+            break 'running;
         }
 
         canvas.set_draw_color(snake.color);
