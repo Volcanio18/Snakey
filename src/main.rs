@@ -1,6 +1,7 @@
 use sdl3::event::Event;
 use sdl3::keyboard::Keycode;
 use sdl3::pixels::Color;
+use sdl3::rect::Rect;
 
 use std::collections::VecDeque;
 use std::time::Duration;
@@ -55,7 +56,7 @@ pub fn main() {
             Vec2 { x: 1, y: 0 },
             Vec2 { x: 2, y: 0 },
         ]),
-        color: Color::RGB(0, 180, 0),
+        color: Color::RGB(51, 43, 251),
         dir: Vec2 { x: 1, y: 0 },
     };
 
@@ -90,13 +91,36 @@ pub fn main() {
             }
         }
 
-        canvas.set_draw_color(Color::RGB(0, 0, 0));
+        let (wind_w, wind_h) = canvas.window().size();
+        let cols = (wind_w as i32) / CELL_SIZE;
+        let rows = (wind_h as i32) / CELL_SIZE;
+
+        canvas.set_draw_color(Color::RGB(145, 251, 43));
         canvas.clear();
+
+        canvas.set_draw_color(Color::RGB(0, 191, 57));
+        for row in 0..rows {
+            for col in 0..cols {
+                if (row + col) % 2 == 0 {
+                    continue;
+                }
+                canvas
+                    .fill_rect(Rect::new(
+                        col * CELL_SIZE,
+                        row * CELL_SIZE,
+                        CELL_SIZE as u32,
+                        CELL_SIZE as u32,
+                    ))
+                    .unwrap();
+            }
+        }
+
+        
 
         canvas.set_draw_color(snake.color);
         for pos in snake.pos.iter() {
             canvas
-                .draw_rect(sdl3::rect::Rect::new(
+                .fill_rect(sdl3::rect::Rect::new(
                     pos.x * CELL_SIZE + 1,
                     pos.y * CELL_SIZE + 1,
                     CELL_SIZE as u32 - 2,
@@ -108,7 +132,7 @@ pub fn main() {
         canvas.set_draw_color(Color::RGB(220, 0, 0));
         for apple in apples.iter() {
             canvas
-                .draw_rect(sdl3::rect::Rect::new(
+                .fill_rect(sdl3::rect::Rect::new(
                     apple.x * CELL_SIZE + 1,
                     apple.y * CELL_SIZE + 1,
                     CELL_SIZE as u32 - 2,
@@ -149,6 +173,8 @@ pub fn main() {
                 break 'running;
             }
         }
+
+
 
         snake.pos.pop_front();
     }
