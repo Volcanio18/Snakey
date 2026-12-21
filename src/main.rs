@@ -80,10 +80,10 @@ pub fn main() {
                 Event::KeyDown { keycode: Some(keycode), .. } => {
                     snake.dir = match keycode {
                         Keycode::Escape => break 'running,
-                        Keycode::Z => Vec2 { x:  0, y: -1 },
-                        Keycode::S => Vec2 { x:  0, y:  1 },
-                        Keycode::Q => Vec2 { x: -1, y:  0 },
-                        Keycode::D => Vec2 { x:  1, y:  0 },
+                        Keycode::Z | Keycode::Up => Vec2 { x:  0, y: -1 },
+                        Keycode::S | Keycode::Down => Vec2 { x:  0, y:  1 },
+                        Keycode::Q | Keycode::Left => Vec2 { x: -1, y:  0 },
+                        Keycode::D | Keycode::Right => Vec2 { x:  1, y:  0 },
                         _ => continue,
                     };
                 }
@@ -163,11 +163,20 @@ pub fn main() {
             let pos = *snake.pos.back().unwrap();
 
             if *apples.get(i).unwrap() == pos {
+
+                // TODO: not working perfectly yet
+                let mut apple = Vec2 {
+                    x: rand::random_range(0..(canvas.window().size().0 as i32 / CELL_SIZE - 1)),
+                    y: rand::random_range(0..(canvas.window().size().1 as i32 / CELL_SIZE - 1)),
+                };
+                while snake.pos.contains(&apple) || apples.contains(&apple) {
+                    apple = Vec2 {
+                        x: rand::random_range(0..(canvas.window().size().0 as i32 / CELL_SIZE - 1)),
+                        y: rand::random_range(0..(canvas.window().size().1 as i32 / CELL_SIZE - 1)),
+                    };
+                }
+
                 apples.remove(i);
-                apples.push(Vec2 {
-                    x : rand::random_range(0..(canvas.window().size().0 as i32 / CELL_SIZE - 1)),
-                    y : rand::random_range(0..(canvas.window().size().1 as i32 / CELL_SIZE - 1))
-                }); // Note: that code can cause an apple to appear in the snake's body. Needs to be fixed.
                 continue 'running;
             }
         }
