@@ -21,12 +21,15 @@ jobs:
         include:
           - os: ubuntu-latest
             platform: linux
+            rustflags: "-C link-arg=-Wl,-rpath,$ORIGIN"
 
           - os: windows-latest
             platform: windows
+            rustflags: ""
 
           - os: macos-latest
             platform: macos
+            rustflags: "-C link-arg=-Wl,-rpath,@loader_path"
 
     env:
       GAME_BIN: snakey
@@ -36,35 +39,67 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      - name: Set up SDL3
-        uses: libsdl-org/setup-sdl@v1
-        with:
-          version: 3.4.22
-          install-linux-dependencies: true
-          add-to-environment: true
+      # SDL3 requires CMake, a C compiler and native development dependencies on Linux.
+      - name: Install Linux dependencies
+        if: matrix.platform == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential \
+            cmake \
+            ninja-build \
+            pkg-config \
+            libasound2-dev \
+            libpulse-dev \
+            libpipewire-0.3-dev \
+            libjack-dev \
+            libsndio-dev \
+            libx11-dev \
+            libxext-dev \
+            libxrandr-dev \
+            libxcursor-dev \
+            libxfixes-dev \
+            libxi-dev \
+            libxss-dev \
+            libxtst-dev \
+            libxkbcommon-dev \
+            libdrm-dev \
+            libgbm-dev \
+            libgl1-mesa-dev \
+            libgles2-mesa-dev \
+            libegl1-mesa-dev \
+            libdbus-1-dev \
+            libibus-1.0-dev \
+            libudev-dev \
+            libthai-dev \
+            libfribidi-dev \
+            libusb-1.0-0-dev \
+            libwayland-dev \
+            libdecor-0-dev
 
       - name: Install Rust
         uses: actions-rust-lang/setup-rust-toolchain@v2
         with:
           components: clippy, rustfmt
 
-      # Add SDL3 maybe ?
-
       - name: Check formatting
         run: cargo fmt --all -- --check
 
       - name: Run Clippy
-        run: cargo clippy --workspace --all-targets -- -D warnings
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
 
       - name: Run tests
-        run: cargo test --workspace --all-targets
+        run: cargo test --workspace --all-targets --locked
 
+      # Add a relative runtime library search path to the executable.
       - name: Build release
-        run: cargo build --workspace --release
+        run: cargo build --workspace --release --locked
+        env:
+          RUSTFLAGS: ${{ matrix.rustflags }}
 
-      # Package Linux and macOS
-      - name: Package Unix build
-        if: runner.os != 'Windows'
+      # Package Linux
+      - name: Package Linux build
+        if: matrix.platform == 'linux'
         shell: bash
         run: |
           set -euo pipefail
@@ -74,24 +109,36 @@ jobs:
 
           cp "target/release/${GAME_BIN}" "$package_dir/"
 
-          # Include game assets if the directory exists.
+          # Locate the SDL3 shared library built by Cargo.
+          sdl_lib="$(find target/release/build \
+            \( -type f -o -type l \) \
+            -name 'libSDL3.so' -print -quit)"
+
+          if [[ -z "$sdl_lib" ]]; then
+            echo "SDL3 shared library not found"
+            exit 1
+          fi
+
+          # Copy the library and its versioned symlinks.
+          sdl_dir="$(dirname "$sdl_lib")"
+          cp -a "$sdl_dir"/libSDL3.so* "$package_dir/"
+
           if [ -d assets ]; then
             cp -R assets "$package_dir/"
           fi
 
-          # Include documentation if present.
           for file in README.md LICENSE; do
             if [ -f "$file" ]; then
               cp "$file" "$package_dir/"
             fi
           done
 
-          tar -czf "${GAME_NAME}-${{ matrix.platform }}.tar.gz" \
+          tar -czf "${GAME_NAME}-linux.tar.gz" \
             -C dist "$GAME_NAME"
 
       # Package Windows
       - name: Package Windows build
-        if: runner.os == 'Windows'
+        if: matrix.platform == 'windows'
         shell: pwsh
         run: |
           $packageDir = "dist/$($env:GAME_NAME)"
@@ -99,6 +146,17 @@ jobs:
 
           Copy-Item "target/release/$($env:GAME_BIN).exe" `
             -Destination $packageDir
+
+          # Locate the SDL3 runtime DLL.
+          $sdlDll = Get-ChildItem -Path "target/release/build" `
+            -Filter "SDL3.dll" -File -Recurse |
+            Select-Object -First 1
+
+          if (-not $sdlDll) {
+            throw "SDL3.dll not found"
+          }
+
+          Copy-Item $sdlDll.FullName -Destination $packageDir
 
           if (Test-Path "assets") {
             Copy-Item "assets" -Destination $packageDir -Recurse
@@ -114,7 +172,44 @@ jobs:
             -DestinationPath "$($env:GAME_NAME)-windows.zip" `
             -Force
 
-      # Upload the packaged build
+      # Package macOS
+      - name: Package macOS build
+        if: matrix.platform == 'macos'
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          package_dir="dist/${GAME_NAME}"
+          mkdir -p "$package_dir"
+
+          cp "target/release/${GAME_BIN}" "$package_dir/"
+
+          # Locate the SDL3 dynamic library.
+          sdl_lib="$(find target/release/build \
+            \( -type f -o -type l \) \
+            -name 'libSDL3.dylib' -print -quit)"
+
+          if [[ -z "$sdl_lib" ]]; then
+            echo "SDL3 dylib not found"
+            exit 1
+          fi
+
+          sdl_dir="$(dirname "$sdl_lib")"
+          cp -a "$sdl_dir"/libSDL3*.dylib "$package_dir/"
+
+          if [ -d assets ]; then
+            cp -R assets "$package_dir/"
+          fi
+
+          for file in README.md LICENSE; do
+            if [ -f "$file" ]; then
+              cp "$file" "$package_dir/"
+            fi
+          done
+
+          tar -czf "${GAME_NAME}-macos.tar.gz" \
+            -C dist "$GAME_NAME"
+
       - name: Upload build artifact
         uses: actions/upload-artifact@v7
         with:
