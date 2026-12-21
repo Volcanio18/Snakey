@@ -36,6 +36,13 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
+      - name: Set up SDL3
+        uses: libsdl-org/setup-sdl@v1
+        with:
+          version: 3.4.22
+          install-linux-dependencies: true
+          add-to-environment: true
+
       - name: Install Rust
         uses: actions-rust-lang/setup-rust-toolchain@v2
         with:
