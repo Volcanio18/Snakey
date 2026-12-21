@@ -8,7 +8,7 @@ use std::time::Instant;
 
 use std::ops::Add;
 
-#[derive(Clone, Copy, PartialEq)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 struct Vec2 {
     x: i32,
     y: i32,
@@ -136,12 +136,12 @@ pub fn main() {
             last_upd = Instant::now();
         }
 
-        snake.pos.push_back(snake.pos.back().copied().unwrap() + snake.dir);
+        snake.pos.push_back(*snake.pos.back().unwrap() + snake.dir);
 
         for i in 0..apples.len() {
-            let pos = snake.pos.back().copied().unwrap();
+            let pos = *snake.pos.back().unwrap();
 
-            if apples.get(i).copied().unwrap() == pos {
+            if *apples.get(i).unwrap() == pos {
                 apples.remove(i);
                 apples.push(Vec2 {
                     x : rand::random_range(0..(canvas.window().size().0 as i32 / CELL_SIZE - 1)),
