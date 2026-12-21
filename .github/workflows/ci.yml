@@ -1,5 +1,4 @@
-
-name: Game CI
+name: CI
 
 on:
   push:
