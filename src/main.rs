@@ -115,6 +115,13 @@ pub fn main() {
             }
         }
 
+        // Out of bounds
+        if let Some(&head) = snake.pos.back() {
+            if head.x >= cols || head.x < 0 || head.y >= rows || head.y < 0 {
+                break 'running
+            }
+        }
+
         
 
         canvas.set_draw_color(snake.color);
