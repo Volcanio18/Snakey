@@ -45,10 +45,20 @@ impl From<Direction> for Vec2 {
     }
 }
 
+impl Direction {
+    fn opposite_of(&self, dir: &Direction) -> bool {
+        (*self == Direction::Up && *dir == Direction::Down)
+            | (*self == Direction::Down && *dir == Direction::Up)
+            | (*self == Direction::Left && *dir == Direction::Right)
+            | (*self == Direction::Right && *dir == Direction::Left)
+    }
+}
+
 struct Snake {
     pos: VecDeque<Vec2>,
     color: Color,
     dir: Direction,
+    next_dir: Direction,
 }
 
 pub fn main() {
@@ -71,6 +81,7 @@ pub fn main() {
         pos: VecDeque::from([Vec2 { x: 0, y: 0 }, Vec2 { x: 1, y: 0 }, Vec2 { x: 2, y: 0 }]),
         color: Color::RGB(51, 43, 251),
         dir: Direction::Right,
+        next_dir: Direction::Right,
     };
 
     let mut apples: Vec<Vec2> = Vec::new();
@@ -91,7 +102,7 @@ pub fn main() {
             match event {
                 Event::Quit { .. } => break 'running,
                 Event::KeyDown { keycode: Some(keycode), .. } => {
-                    snake.dir = match keycode {
+                    snake.next_dir = match keycode {
                         Keycode::Escape => break 'running,
                         Keycode::Z | Keycode::Up => Direction::Up,
                         Keycode::S | Keycode::Down => Direction::Down,
@@ -150,6 +161,12 @@ pub fn main() {
         } else {
             last_upd = Instant::now();
         }
+
+        snake.dir = if snake.dir.opposite_of(&snake.next_dir) {
+            snake.dir
+        } else {
+            snake.next_dir
+        };
 
         snake.pos.push_back(*snake.pos.back().unwrap() + snake.dir.into());
 
