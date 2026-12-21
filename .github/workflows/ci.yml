@@ -1,3 +1,4 @@
+
 name: Game CI
 
 on:
@@ -10,30 +11,15 @@ on:
 permissions:
   contents: read
 
+env:
+  GAME_BIN: snakey
+  GAME_NAME: snakey
+
 jobs:
-  build:
-    name: Build (${{ matrix.platform }})
-    runs-on: ${{ matrix.os }}
-
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: ubuntu-latest
-            platform: linux
-            rustflags: "-C link-arg=-Wl,-rpath,$ORIGIN"
-
-          - os: windows-latest
-            platform: windows
-            rustflags: ""
-
-          - os: macos-latest
-            platform: macos
-            rustflags: "-C link-arg=-Wl,-rpath,@loader_path"
-
-    env:
-      GAME_BIN: snakey
-      GAME_NAME: snakey
+  # Run formatting, linting and tests once.
+  checks:
+    name: Quality checks
+    runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
@@ -41,7 +27,6 @@ jobs:
 
       # SDL3 requires CMake, a C compiler and native development dependencies on Linux.
       - name: Install Linux dependencies
-        if: matrix.platform == 'linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
@@ -90,6 +75,72 @@ jobs:
 
       - name: Run tests
         run: cargo test --workspace --all-targets --locked
+
+  # Build and package the game for each supported platform.
+  build:
+    name: Build (${{ matrix.platform }})
+    runs-on: ${{ matrix.os }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            platform: linux
+            rustflags: "-C link-arg=-Wl,-rpath,$ORIGIN"
+
+          - os: windows-latest
+            platform: windows
+            rustflags: ""
+
+          - os: macos-latest
+            platform: macos
+            rustflags: "-C link-arg=-Wl,-rpath,@loader_path"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      # SDL3 requires CMake, a C compiler and native development dependencies on Linux.
+      - name: Install Linux dependencies
+        if: matrix.platform == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential \
+            cmake \
+            ninja-build \
+            pkg-config \
+            libasound2-dev \
+            libpulse-dev \
+            libpipewire-0.3-dev \
+            libjack-dev \
+            libsndio-dev \
+            libx11-dev \
+            libxext-dev \
+            libxrandr-dev \
+            libxcursor-dev \
+            libxfixes-dev \
+            libxi-dev \
+            libxss-dev \
+            libxtst-dev \
+            libxkbcommon-dev \
+            libdrm-dev \
+            libgbm-dev \
+            libgl1-mesa-dev \
+            libgles2-mesa-dev \
+            libegl1-mesa-dev \
+            libdbus-1-dev \
+            libibus-1.0-dev \
+            libudev-dev \
+            libthai-dev \
+            libfribidi-dev \
+            libusb-1.0-0-dev \
+            libwayland-dev \
+            libdecor-0-dev
+
+      - name: Install Rust
+        uses: actions-rust-lang/setup-rust-toolchain@v2
 
       # Add a relative runtime library search path to the executable.
       - name: Build release
@@ -222,7 +273,7 @@ jobs:
   release:
     name: Publish Release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: build
+    needs: [checks, build]
     runs-on: ubuntu-latest
 
     permissions:
