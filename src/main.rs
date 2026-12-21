@@ -8,7 +8,7 @@ use std::time::Instant;
 
 use std::ops::Add;
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq)]
 struct Vec2 {
     x: i32,
     y: i32,
@@ -55,9 +55,17 @@ pub fn main() {
             Vec2 { x: 1, y: 0 },
             Vec2 { x: 2, y: 0 },
         ]),
-        color: Color::RGB(0, 0, 255),
+        color: Color::RGB(0, 180, 0),
         dir: Vec2 { x: 1, y: 0 },
     };
+
+    let mut apples : Vec<Vec2> = Vec::new();
+    for _ in 0..3 {
+        apples.push(Vec2 {
+            x : rand::random_range(0..(canvas.window().size().0 as i32 / CELL_SIZE - 1)),
+            y : rand::random_range(0..(canvas.window().size().1 as i32 / CELL_SIZE - 1))
+        });
+    }
 
     let mut last_upd = Instant::now();
 
@@ -107,6 +115,18 @@ pub fn main() {
                 .unwrap();
         }
 
+        canvas.set_draw_color(Color::RGB(220, 0, 0));
+        for apple in apples.iter() {
+            canvas
+                .draw_rect(sdl3::rect::Rect::new(
+                    apple.x * CELL_SIZE + 1,
+                    apple.y * CELL_SIZE + 1,
+                    CELL_SIZE as u32 - 2,
+                    CELL_SIZE as u32 - 2,
+                ))
+                .unwrap();
+        }
+
         canvas.present();
 
         // Only continue if last snake update was over 200ms ago
@@ -116,7 +136,23 @@ pub fn main() {
             last_upd = Instant::now();
         }
 
-        snake.pos.push_back(snake.pos.back().copied().unwrap_or(Vec2 { x: 0, y: 0 }) + snake.dir);
+        snake.pos.push_back(snake.pos.back().copied().unwrap() + snake.dir);
+
+        for i in 0..apples.len() {
+            let pos = snake.pos.back().copied().unwrap();
+
+            if apples.get(i).copied().unwrap() == pos {
+                apples.remove(i);
+                apples.push(Vec2 {
+                    x : rand::random_range(0..(canvas.window().size().0 as i32 / CELL_SIZE - 1)),
+                    y : rand::random_range(0..(canvas.window().size().1 as i32 / CELL_SIZE - 1))
+                }); // Note: that code can cause an apple to appear in the snake's body. Needs to be fixed.
+                continue 'running;
+            }
+        }
+
+
+
         snake.pos.pop_front();
     }
 }
