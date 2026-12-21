@@ -40,7 +40,7 @@ impl From<Direction> for Vec2 {
             Direction::Up => Vec2 { x: 0, y: -1 },
             Direction::Down => Vec2 { x: 0, y: 1 },
             Direction::Left => Vec2 { x: -1, y: 0 },
-            Direction::Right => Vec2 { x: 1, y: 0 }
+            Direction::Right => Vec2 { x: 1, y: 0 },
         }
     }
 }
@@ -61,29 +61,21 @@ pub fn main() {
     let sdl_context = sdl3::init().unwrap();
     let video_subsystem = sdl_context.video().unwrap();
 
-    let window = video_subsystem
-        .window(&GAME_TITLE, 800, 600)
-        .position_centered()
-        .build()
-        .unwrap();
+    let window = video_subsystem.window(&GAME_TITLE, 800, 600).position_centered().build().unwrap();
 
     let mut canvas = window.into_canvas();
 
     let mut snake = Snake {
-        pos: VecDeque::from([
-            Vec2 { x: 0, y: 0 },
-            Vec2 { x: 1, y: 0 },
-            Vec2 { x: 2, y: 0 },
-        ]),
+        pos: VecDeque::from([Vec2 { x: 0, y: 0 }, Vec2 { x: 1, y: 0 }, Vec2 { x: 2, y: 0 }]),
         color: Color::RGB(51, 43, 251),
         dir: Direction::Right,
     };
 
-    let mut apples : Vec<Vec2> = Vec::new();
+    let mut apples: Vec<Vec2> = Vec::new();
     for _ in 0..3 {
         apples.push(Vec2 {
-            x : rand::random_range(0..(canvas.window().size().0 as i32 / CELL_SIZE - 1)),
-            y : rand::random_range(0..(canvas.window().size().1 as i32 / CELL_SIZE - 1))
+            x: rand::random_range(0..(canvas.window().size().0 as i32 / CELL_SIZE - 1)),
+            y: rand::random_range(0..(canvas.window().size().1 as i32 / CELL_SIZE - 1)),
         });
     }
 
@@ -123,47 +115,28 @@ pub fn main() {
                 if (row + col) % 2 == 0 {
                     continue;
                 }
-                canvas
-                    .fill_rect(Rect::new(
-                        col * CELL_SIZE,
-                        row * CELL_SIZE,
-                        CELL_SIZE as u32,
-                        CELL_SIZE as u32,
-                    ))
-                    .unwrap();
+                canvas.fill_rect(Rect::new(col * CELL_SIZE, row * CELL_SIZE, CELL_SIZE as u32, CELL_SIZE as u32)).unwrap();
             }
         }
 
         // Out of bounds
         if let Some(&head) = snake.pos.back() {
             if head.x >= cols || head.x < 0 || head.y >= rows || head.y < 0 {
-                break 'running
+                break 'running;
             }
         }
-
-
 
         canvas.set_draw_color(snake.color);
         for pos in snake.pos.iter() {
             canvas
-                .fill_rect(sdl3::rect::Rect::new(
-                    pos.x * CELL_SIZE + 1,
-                    pos.y * CELL_SIZE + 1,
-                    CELL_SIZE as u32 - 2,
-                    CELL_SIZE as u32 - 2,
-                ))
+                .fill_rect(sdl3::rect::Rect::new(pos.x * CELL_SIZE + 1, pos.y * CELL_SIZE + 1, CELL_SIZE as u32 - 2, CELL_SIZE as u32 - 2))
                 .unwrap();
         }
 
         canvas.set_draw_color(Color::RGB(220, 0, 0));
         for apple in apples.iter() {
             canvas
-                .fill_rect(sdl3::rect::Rect::new(
-                    apple.x * CELL_SIZE + 1,
-                    apple.y * CELL_SIZE + 1,
-                    CELL_SIZE as u32 - 2,
-                    CELL_SIZE as u32 - 2,
-                ))
+                .fill_rect(sdl3::rect::Rect::new(apple.x * CELL_SIZE + 1, apple.y * CELL_SIZE + 1, CELL_SIZE as u32 - 2, CELL_SIZE as u32 - 2))
                 .unwrap();
         }
 
@@ -182,7 +155,6 @@ pub fn main() {
             let pos = *snake.pos.back().unwrap();
 
             if *apples.get(i).unwrap() == pos {
-
                 // TODO: not working perfectly yet
                 let mut apple = Vec2 {
                     x: rand::random_range(0..(canvas.window().size().0 as i32 / CELL_SIZE - 1)),
@@ -201,15 +173,13 @@ pub fn main() {
         }
 
         // TODO: prevent player from going backwards and instantly dying
-        for i in 0..snake.pos.len()-1 {
-            let last_pos : Vec2 = *snake.pos.back().unwrap();
+        for i in 0..snake.pos.len() - 1 {
+            let last_pos: Vec2 = *snake.pos.back().unwrap();
 
             if *snake.pos.get(i).unwrap() == last_pos {
                 break 'running;
             }
         }
-
-
 
         snake.pos.pop_front();
     }
