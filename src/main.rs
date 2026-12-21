@@ -75,27 +75,17 @@ pub fn main() {
 
         for event in event_pump.poll_iter() {
             match event {
-                Event::Quit { .. }
-                | Event::KeyDown {
-                    keycode: Some(Keycode::Escape),
-                    ..
-                } => break 'running,
-                Event::KeyDown { // Ugly repetition, will fix.
-                    keycode: Some(Keycode::Z),
-                    ..
-                } => {snake.dir = Vec2 { x: 0, y: -1 };},
-                Event::KeyDown {
-                    keycode: Some(Keycode::S),
-                    ..
-                } => {snake.dir = Vec2 { x: 0, y: 1 };},
-                Event::KeyDown {
-                    keycode: Some(Keycode::Q),
-                    ..
-                } => {snake.dir = Vec2 { x: -1, y: 0 };},
-                Event::KeyDown {
-                    keycode: Some(Keycode::D),
-                    ..
-                } => {snake.dir = Vec2 { x: 1, y: 0 };},
+                Event::Quit { .. } => break 'running,
+                Event::KeyDown { keycode: Some(keycode), .. } => {
+                    snake.dir = match keycode {
+                        Keycode::Escape => break 'running,
+                        Keycode::Z => Vec2 { x:  0, y: -1 },
+                        Keycode::S => Vec2 { x:  0, y:  1 },
+                        Keycode::Q => Vec2 { x: -1, y:  0 },
+                        Keycode::D => Vec2 { x:  1, y:  0 },
+                        _ => continue,
+                    };
+                }
                 _ => {}
             }
         }
