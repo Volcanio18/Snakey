@@ -2,6 +2,7 @@ use sdl3::pixels::Color;
 use sdl3::rect::Rect;
 use sdl3::sys::events::SDL_EventType;
 use sdl3::sys::keycode::SDL_Keycode;
+use sdl3::sys::timer::SDL_Delay;
 use sdl3::video::Window;
 
 use std::collections::VecDeque;
@@ -81,6 +82,7 @@ struct MyAppState {
     snake: Snake,
     apples: Vec<Vec2>,
     last_upd: Instant,
+    last_frame: Instant,
 }
 
 #[app_impl]
@@ -125,6 +127,7 @@ impl MyAppState {
             },
             apples: Vec::new(),
             last_upd: Instant::now(),
+            last_frame: Instant::now(),
         };
 
         let (wind_w, wind_h) = app_state.sdl.get(token).canvas.window().size();
@@ -141,6 +144,14 @@ impl MyAppState {
     }
 
     fn app_iterate(&mut self) -> AppResult {
+        unsafe {
+            let ms_elapsed = self.last_frame.elapsed().as_millis();
+            if ms_elapsed < 17 {
+                SDL_Delay(17 - ms_elapsed as u32);
+            }
+        }
+        self.last_frame = Instant::now();
+
         let canvas = &mut self.sdl.assert_get_mut().canvas; // Will panic if not called from main thread
         let cell_size = self.cell_size;
         let snake = &mut self.snake;
