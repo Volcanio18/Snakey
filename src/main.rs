@@ -100,9 +100,8 @@ pub fn main() {
         // Only continue if last snake update was over 200ms ago
         if last_upd.elapsed() < Duration::from_millis(200) {
             continue;
-        } else {
-            last_upd = Instant::now();
         }
+        last_upd = Instant::now();
 
         snake.dir = if snake.dir.opposite_of(&snake.next_dir) {
             snake.dir
