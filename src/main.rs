@@ -1,9 +1,8 @@
-use sdl3::event::Event;
-use sdl3::keyboard::Keycode;
 use sdl3::pixels::Color;
 use sdl3::rect::Rect;
+use sdl3::sys::events::SDL_EventType;
+use sdl3::sys::keycode::SDL_Keycode;
 use sdl3::video::Window;
-use sdl3_main::app;
 
 use std::collections::VecDeque;
 use std::time::Duration;
@@ -69,8 +68,8 @@ struct Snake {
 
 struct SdlResources {
     canvas: sdl3::render::Canvas<Window>,
-    video_subsystem: sdl3::VideoSubsystem,
-    sdl_context: sdl3::Sdl,
+    _video_subsystem: sdl3::VideoSubsystem,
+    _sdl_context: sdl3::Sdl,
 }
 
 struct MyAppState {
@@ -108,8 +107,8 @@ impl MyAppState {
             token,
             SdlResources {
                 canvas,
-                video_subsystem,
-                sdl_context,
+                _video_subsystem: video_subsystem,
+                _sdl_context: sdl_context,
             },
         );
 
@@ -142,7 +141,7 @@ impl MyAppState {
     }
 
     fn app_iterate(&mut self) -> AppResult {
-        let canvas = &mut self.sdl.assert_get_mut().canvas;
+        let canvas = &mut self.sdl.assert_get_mut().canvas; // Will panic if not called from main thread
         let cell_size = self.cell_size;
         let snake = &mut self.snake;
         let last_upd = &mut self.last_upd;
@@ -237,22 +236,27 @@ impl MyAppState {
     }
 
     fn app_event(&mut self, event: &SDL_Event) -> AppResult {
-        // None
-        AppResult::Continue
+        let result: AppResult;
 
-        // match event {
-        //     Event::Quit { .. } => break 'running,
-        //     Event::KeyDown { keycode: Some(keycode), .. } => {
-        //         snake.next_dir = match keycode {
-        //             Keycode::Escape => break 'running,
-        //             Keycode::Z | Keycode::Up => Direction::Up,
-        //             Keycode::S | Keycode::Down => Direction::Down,
-        //             Keycode::Q | Keycode::Left => Direction::Left,
-        //             Keycode::D | Keycode::Right => Direction::Right,
-        //             _ => continue,
-        //         };
-        //     }
-        //     _ => {}
-        // }
+        unsafe {
+            let event_type = event.r#type;
+
+            result = match SDL_EventType::new(event_type) {
+                SDL_EventType::QUIT => AppResult::Success,
+                SDL_EventType::KEY_DOWN => {
+                    self.snake.next_dir = match event.key.key {
+                        SDL_Keycode::ESCAPE => return AppResult::Success,
+                        SDL_Keycode::Z | SDL_Keycode::UP => Direction::Up,
+                        SDL_Keycode::S | SDL_Keycode::DOWN => Direction::Down,
+                        SDL_Keycode::Q | SDL_Keycode::LEFT => Direction::Left,
+                        SDL_Keycode::D | SDL_Keycode::RIGHT => Direction::Right,
+                        _ => self.snake.next_dir,
+                    };
+                    AppResult::Continue
+                }
+                _ => AppResult::Continue,
+            };
+        }
+        result
     }
 }
