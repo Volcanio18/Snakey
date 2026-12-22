@@ -46,6 +46,16 @@ impl Direction {
             | (*self == Direction::Left && *dir == Direction::Right)
             | (*self == Direction::Right && *dir == Direction::Left)
     }
+
+    pub fn get_opposite(&self) -> Direction {
+        // Could be done other ways, but Rust will probably optimise that better
+        match *self {
+            Direction::Up => Direction::Down,
+            Direction::Down => Direction::Up,
+            Direction::Left => Direction::Right,
+            Direction::Right => Direction::Left,
+        }
+    }
 }
 
 pub struct Snake {
