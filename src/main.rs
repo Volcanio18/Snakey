@@ -71,6 +71,9 @@ pub fn main() {
     }
 
     let sdl_context = sdl3::init().unwrap();
+
+    sdl3::hint::set("SDL_RENDER_VSYNC", "1");
+
     let video_subsystem = sdl_context.video().unwrap();
 
     let window = video_subsystem.window(GAME_TITLE, 800, 600).position_centered().build().unwrap();
@@ -96,7 +99,7 @@ pub fn main() {
 
     let mut event_pump = sdl_context.event_pump().unwrap();
     'running: loop {
-        std::thread::sleep(Duration::new(0, 1_000_000_000u32 / 60)); // Limits game to 60 frame / updates per sec.
+        // std::thread::sleep(Duration::new(0, 1_000_000_000u32 / 60)); // Limits game to 60 frame / updates per sec.
 
         for event in event_pump.poll_iter() {
             match event {
