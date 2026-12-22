@@ -41,10 +41,7 @@ impl From<Direction> for Vec2 {
 
 impl Direction {
     pub fn opposite_of(&self, dir: &Direction) -> bool {
-        (*self == Direction::Up && *dir == Direction::Down)
-            | (*self == Direction::Down && *dir == Direction::Up)
-            | (*self == Direction::Left && *dir == Direction::Right)
-            | (*self == Direction::Right && *dir == Direction::Left)
+        *self == dir.get_opposite()
     }
 
     pub fn get_opposite(&self) -> Direction {
