@@ -109,7 +109,13 @@ pub fn main() {
             snake.next_dir
         };
 
-        snake.pos.push_back(*snake.pos.back().unwrap() + snake.dir.into());
+        let next_pos = *snake.pos.back().unwrap() + snake.dir.into();
+
+        // Kill game if body contains next head position
+        if snake.pos.contains(&next_pos) {
+            break 'running;
+        }
+        snake.pos.push_back(next_pos);
 
         for i in 0..apples.len() {
             let head = *snake.pos.back().unwrap();
@@ -129,14 +135,6 @@ pub fn main() {
             apples.remove(i);
             apples.push(new_apple);
             continue 'running;
-        }
-
-        for i in 0..snake.pos.len() - 1 {
-            let last_pos: Vec2 = *snake.pos.back().unwrap();
-
-            if *snake.pos.get(i).unwrap() == last_pos {
-                break 'running;
-            }
         }
 
         snake.pos.pop_front();
