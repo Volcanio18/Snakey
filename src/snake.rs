@@ -2,6 +2,7 @@ use sdl3::pixels::Color;
 use std::collections::VecDeque;
 
 use std::ops::Add;
+use std::ops::Range;
 
 ///////////////////////////////////////////////////////////////////////////////
 // Vec2
@@ -20,6 +21,15 @@ impl Add for Vec2 {
         Self {
             x: self.x + vec.x,
             y: self.y + vec.y,
+        }
+    }
+}
+
+impl Vec2 {
+    pub fn rand(r_x: Range<i32>, r_y: Range<i32>) -> Vec2 {
+        Vec2 {
+            x: rand::random_range(r_x),
+            y: rand::random_range(r_y),
         }
     }
 }
