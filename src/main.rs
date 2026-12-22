@@ -114,7 +114,7 @@ pub fn main() {
         for i in 0..apples.len() {
             let pos = *snake.pos.back().unwrap();
 
-            if *apples.get(i).unwrap() == pos {
+            if apples[i] == pos {
                 // TODO: not working perfectly yet
                 let mut apple = Vec2::rand(0..cols, 0..rows);
                 while snake.pos.contains(&apple) || apples.contains(&apple) {
