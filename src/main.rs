@@ -24,6 +24,10 @@ pub fn main() {
 
     let window = video_subsystem.window(GAME_TITLE, 800, 600).position_centered().build().unwrap();
 
+    let (wind_w, wind_h) = window.size();
+    let cols = (wind_w as i32) / CELL_SIZE - 1;
+    let rows = (wind_h as i32) / CELL_SIZE - 1;
+
     let mut canvas = window.into_canvas();
 
     let mut snake = Snake {
@@ -35,7 +39,7 @@ pub fn main() {
 
     let mut apples: Vec<Vec2> = Vec::new();
     for _ in 0..3 {
-        apples.push(Vec2::rand(0..(canvas.window().size().0 as i32 / CELL_SIZE - 1), 0..(canvas.window().size().1 as i32 / CELL_SIZE - 1)));
+        apples.push(Vec2::rand(0..cols, 0..rows));
     }
 
     let mut last_upd = Instant::now();
@@ -60,10 +64,6 @@ pub fn main() {
                 _ => {}
             }
         }
-
-        let (wind_w, wind_h) = canvas.window().size();
-        let cols = (wind_w as i32) / CELL_SIZE;
-        let rows = (wind_h as i32) / CELL_SIZE;
 
         canvas.set_draw_color(Color::RGB(145, 251, 43));
         canvas.clear();
@@ -121,10 +121,9 @@ pub fn main() {
 
             if *apples.get(i).unwrap() == pos {
                 // TODO: not working perfectly yet
-                let mut apple =
-                    Vec2::rand(0..(canvas.window().size().0 as i32 / CELL_SIZE - 1), 0..(canvas.window().size().1 as i32 / CELL_SIZE - 1));
+                let mut apple = Vec2::rand(0..cols, 0..rows);
                 while snake.pos.contains(&apple) || apples.contains(&apple) {
-                    apple = Vec2::rand(0..(canvas.window().size().0 as i32 / CELL_SIZE - 1), 0..(canvas.window().size().1 as i32 / CELL_SIZE - 1));
+                    apple = Vec2::rand(0..cols, 0..rows);
                 }
                 apples.remove(i);
                 apples.push(apple);
