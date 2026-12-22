@@ -46,7 +46,7 @@ impl Direction {
 
     pub fn get_opposite(&self) -> Direction {
         // Could be done other ways, but Rust will probably optimise that better
-        match *self {
+        match self {
             Direction::Up => Direction::Down,
             Direction::Down => Direction::Up,
             Direction::Left => Direction::Right,
