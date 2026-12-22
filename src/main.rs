@@ -35,10 +35,7 @@ pub fn main() {
 
     let mut apples: Vec<Vec2> = Vec::new();
     for _ in 0..3 {
-        apples.push(Vec2 {
-            x: rand::random_range(0..(canvas.window().size().0 as i32 / CELL_SIZE - 1)),
-            y: rand::random_range(0..(canvas.window().size().1 as i32 / CELL_SIZE - 1)),
-        });
+        apples.push(Vec2::rand(0..(canvas.window().size().0 as i32 / CELL_SIZE - 1), 0..(canvas.window().size().1 as i32 / CELL_SIZE - 1)));
     }
 
     let mut last_upd = Instant::now();
@@ -124,15 +121,10 @@ pub fn main() {
 
             if *apples.get(i).unwrap() == pos {
                 // TODO: not working perfectly yet
-                let mut apple = Vec2 {
-                    x: rand::random_range(0..(canvas.window().size().0 as i32 / CELL_SIZE - 1)),
-                    y: rand::random_range(0..(canvas.window().size().1 as i32 / CELL_SIZE - 1)),
-                };
+                let mut apple =
+                    Vec2::rand(0..(canvas.window().size().0 as i32 / CELL_SIZE - 1), 0..(canvas.window().size().1 as i32 / CELL_SIZE - 1));
                 while snake.pos.contains(&apple) || apples.contains(&apple) {
-                    apple = Vec2 {
-                        x: rand::random_range(0..(canvas.window().size().0 as i32 / CELL_SIZE - 1)),
-                        y: rand::random_range(0..(canvas.window().size().1 as i32 / CELL_SIZE - 1)),
-                    };
+                    apple = Vec2::rand(0..(canvas.window().size().0 as i32 / CELL_SIZE - 1), 0..(canvas.window().size().1 as i32 / CELL_SIZE - 1));
                 }
                 apples.remove(i);
                 apples.push(apple);
