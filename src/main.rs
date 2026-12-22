@@ -74,7 +74,7 @@ struct SdlResources {
 }
 
 struct MyAppState {
-    // SDL resources, you can only access it from the main thread
+    // Only accessible from the main thread
     sdl: MainThreadData<SdlResources>,
 
     cell_size: i32,
@@ -147,6 +147,7 @@ impl MyAppState {
         unsafe {
             let ms_elapsed = self.last_frame.elapsed().as_millis();
             if ms_elapsed < 17 {
+                // If less than 17ms have passed since last frame, wait out the time left. Caps fps to around 58
                 SDL_Delay(17 - ms_elapsed as u32);
             }
         }
