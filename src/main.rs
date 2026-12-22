@@ -7,59 +7,8 @@ use std::collections::VecDeque;
 use std::time::Duration;
 use std::time::Instant;
 
-use std::ops::Add;
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-struct Vec2 {
-    x: i32,
-    y: i32,
-}
-
-impl Add for Vec2 {
-    type Output = Self;
-
-    fn add(self, vec: Self) -> Self::Output {
-        Self {
-            x: self.x + vec.x,
-            y: self.y + vec.y,
-        }
-    }
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Direction {
-    Up,
-    Down,
-    Left,
-    Right,
-}
-
-impl From<Direction> for Vec2 {
-    fn from(dir: Direction) -> Vec2 {
-        match dir {
-            Direction::Up => Vec2 { x: 0, y: -1 },
-            Direction::Down => Vec2 { x: 0, y: 1 },
-            Direction::Left => Vec2 { x: -1, y: 0 },
-            Direction::Right => Vec2 { x: 1, y: 0 },
-        }
-    }
-}
-
-impl Direction {
-    fn opposite_of(&self, dir: &Direction) -> bool {
-        (*self == Direction::Up && *dir == Direction::Down)
-            | (*self == Direction::Down && *dir == Direction::Up)
-            | (*self == Direction::Left && *dir == Direction::Right)
-            | (*self == Direction::Right && *dir == Direction::Left)
-    }
-}
-
-struct Snake {
-    pos: VecDeque<Vec2>,
-    color: Color,
-    dir: Direction,
-    next_dir: Direction,
-}
+mod snake;
+use crate::snake::*;
 
 pub fn main() {
     const _VERSION: &str = env!("CARGO_PKG_VERSION");

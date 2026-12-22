@@ -1,0 +1,56 @@
+use sdl3::pixels::Color;
+use std::collections::VecDeque;
+
+use std::ops::Add;
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct Vec2 {
+    pub x: i32,
+    pub y: i32,
+}
+
+impl Add for Vec2 {
+    type Output = Self;
+
+    fn add(self, vec: Self) -> Self::Output {
+        Self {
+            x: self.x + vec.x,
+            y: self.y + vec.y,
+        }
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Direction {
+    Up,
+    Down,
+    Left,
+    Right,
+}
+
+impl From<Direction> for Vec2 {
+    fn from(dir: Direction) -> Vec2 {
+        match dir {
+            Direction::Up => Vec2 { x: 0, y: -1 },
+            Direction::Down => Vec2 { x: 0, y: 1 },
+            Direction::Left => Vec2 { x: -1, y: 0 },
+            Direction::Right => Vec2 { x: 1, y: 0 },
+        }
+    }
+}
+
+impl Direction {
+    pub fn opposite_of(&self, dir: &Direction) -> bool {
+        (*self == Direction::Up && *dir == Direction::Down)
+            | (*self == Direction::Down && *dir == Direction::Up)
+            | (*self == Direction::Left && *dir == Direction::Right)
+            | (*self == Direction::Right && *dir == Direction::Left)
+    }
+}
+
+pub struct Snake {
+    pub pos: VecDeque<Vec2>,
+    pub color: Color,
+    pub dir: Direction,
+    pub next_dir: Direction,
+}
