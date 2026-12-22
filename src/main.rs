@@ -112,18 +112,23 @@ pub fn main() {
         snake.pos.push_back(*snake.pos.back().unwrap() + snake.dir.into());
 
         for i in 0..apples.len() {
-            let pos = *snake.pos.back().unwrap();
+            let head = *snake.pos.back().unwrap();
 
-            if apples[i] == pos {
-                // TODO: not working perfectly yet
-                let mut apple = Vec2::rand(0..cols, 0..rows);
-                while snake.pos.contains(&apple) || apples.contains(&apple) {
-                    apple = Vec2::rand(0..cols, 0..rows);
-                }
-                apples.remove(i);
-                apples.push(apple);
-                continue 'running;
+            if apples[i] != head {
+                continue;
             }
+
+            // TODO: not working perfectly yet
+            let new_apple = loop {
+                let empty_cell = Vec2::rand(0..cols, 0..rows);
+                if !(snake.pos.contains(&empty_cell) || apples.contains(&empty_cell)) {
+                    break empty_cell;
+                }
+            };
+
+            apples.remove(i);
+            apples.push(new_apple);
+            continue 'running;
         }
 
         for i in 0..snake.pos.len() - 1 {
