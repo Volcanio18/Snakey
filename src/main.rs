@@ -87,16 +87,12 @@ pub fn main() {
 
         canvas.set_draw_color(snake.color);
         for pos in snake.pos.iter() {
-            canvas
-                .fill_rect(sdl3::rect::Rect::new(pos.x * CELL_SIZE + 1, pos.y * CELL_SIZE + 1, CELL_SIZE as u32 - 2, CELL_SIZE as u32 - 2))
-                .unwrap();
+            canvas.fill_rect(Rect::new(pos.x * CELL_SIZE + 1, pos.y * CELL_SIZE + 1, CELL_SIZE as u32 - 2, CELL_SIZE as u32 - 2)).unwrap();
         }
 
         canvas.set_draw_color(Color::RGB(220, 0, 0));
         for apple in apples.iter() {
-            canvas
-                .fill_rect(sdl3::rect::Rect::new(apple.x * CELL_SIZE + 1, apple.y * CELL_SIZE + 1, CELL_SIZE as u32 - 2, CELL_SIZE as u32 - 2))
-                .unwrap();
+            canvas.fill_rect(Rect::new(apple.x * CELL_SIZE + 1, apple.y * CELL_SIZE + 1, CELL_SIZE as u32 - 2, CELL_SIZE as u32 - 2)).unwrap();
         }
 
         canvas.present();
