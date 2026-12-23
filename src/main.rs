@@ -41,10 +41,10 @@ pub fn main() {
 
     let mut input_number = String::new();
     let mut apple_num: i32 = 3;
-    let mut verif_apple: bool = true;
 
     print!("Enter the number of apples (MAX 20 | DEFAULT 3): ");
-    while verif_apple {
+
+    'apple_loop: loop {
         std::io::stdout().flush().expect("Output error");
         if std::io::stdin().read_line(&mut input_number).ok().is_none() {
             eprintln!("Read error");
@@ -53,7 +53,7 @@ pub fn main() {
 
         if input_number.trim().is_empty() {
             // Default
-            break;
+            break 'apple_loop;
         }
 
         match input_number.trim().parse::<i32>() {
@@ -65,7 +65,7 @@ pub fn main() {
                 }
                 println!("You pick {res} apple(s)\n\n");
                 apple_num = res;
-                verif_apple = false;
+                break 'apple_loop;
             }
             Err(e) => {
                 println!("That's not a valide number, reason : {e}");
@@ -114,9 +114,8 @@ pub fn main() {
     };
 
     print!("Enter a color for snake (DEFAULT 6 | CUSTOM 0): ");
-    let mut verif_snake_color: bool = true;
 
-    while verif_snake_color {
+    'snake_color: loop {
         std::io::stdout().flush().expect("Output error");
         if std::io::stdin().read_line(&mut input_number).ok().is_none() {
             eprintln!("Read error");
@@ -125,7 +124,7 @@ pub fn main() {
 
         if input_number.trim().is_empty() {
             input_number.clear();
-            break;
+            break 'snake_color;
         }
 
         match input_number.trim().parse::<i32>() {
@@ -167,15 +166,12 @@ pub fn main() {
                         }
 
                         snake.color = Color::RGB(rgb_palette[0], rgb_palette[1], rgb_palette[2]);
-                        verif_snake_color = false;
-                        break 'rgb;
+                        break 'snake_color;
                     }
                 } else {
                     snake.color = snake_colors[(num - 1) as usize];
-                    verif_snake_color = false;
+                    break 'snake_color;
                 }
-
-                input_number.clear();
             }
             Err(e) => {
                 print!("Invalid input ({e}). Try again: ");
