@@ -1,7 +1,4 @@
-use rand::seq::IndexedRandom;
 use sdl3::pixels::Color;
-
-use std::ops::Range;
 
 use crate::snake::*;
 
@@ -37,12 +34,12 @@ impl AppleType {
 }
 
 impl Apple {
-    pub fn rand(r_x: Range<i32>, r_y: Range<i32>) -> Apple {
-        Apple {
-            pos: Vec2::rand(r_x, r_y),
-            kind: AppleType::rand(),
-        }
-    }
+    // pub fn rand(r_x: Range<i32>, r_y: Range<i32>) -> Apple {
+    //     Apple {
+    //         pos: Vec2::rand(r_x, r_y),
+    //         kind: AppleType::rand(),
+    //     }
+    // }
 
     pub fn eaten_by(&self, snake: &mut Snake) -> () {
         match self.kind {
@@ -54,11 +51,7 @@ impl Apple {
     }
 
     pub fn classic_effect(snake: &mut Snake) {
-        if snake.pos.iter().filter(|pos| *pos == snake.pos.front().unwrap()).count() == 1 {
-            snake.pos.push_front(*snake.pos.front().unwrap());
-        } else {
-            snake.pos.push_front(Vec2 { x: i32::MIN, y: i32::MIN }); // That specific position is now cursed and if we end up making an infinite world mode, player might suffer unpredictable consequences for going there
-        }
+        snake.pos.push_front(*snake.pos.front().unwrap());
     }
 
     // fn warp_effect(snake: &mut Snake) {

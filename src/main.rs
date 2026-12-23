@@ -187,19 +187,24 @@ pub fn main() {
         }
     }
 
-    let mut apples: Vec<Apple> = Vec::new();
-    for _ in 0..0 {
-        apples.push(Apple::rand(0..cols, 0..rows));
+    if rows * cols < apple_num {
+        print!("Too many apple for a map this size!");
+        return;
     }
 
-    apples.push(Apple {
-        pos: Vec2 { x: 5, y: 5 },
-        kind: AppleType::Classic,
-    });
-    apples.push(Apple {
-        pos: Vec2 { x: 5, y: 5 },
-        kind: AppleType::Classic,
-    });
+    let mut apples: Vec<Apple> = Vec::new();
+    while (apples.len() as i32) < apple_num {
+        let new_apple = loop {
+            let empty_cell = Vec2::rand(0..cols, 0..rows); // Randomly trying in a loop is an horribly unoptimized way of doing it, but it'll do for now
+            if !(snake.pos.contains(&empty_cell) || apples.iter().any(|apple| apple.pos == empty_cell)) {
+                break empty_cell;
+            }
+        };
+        apples.push(Apple {
+            pos: new_apple,
+            kind: AppleType::rand(),
+        });
+    }
 
     let mut last_upd = Instant::now();
 
@@ -298,9 +303,8 @@ pub fn main() {
             apples[i].eaten_by(&mut snake); // Might inverse it in the futur : snake.eat(apple[i].kind)
             apples.remove(i);
 
-            // Amount of empty cell
-            let cells_left =
-                rows * cols - snake.pos.iter().filter(|pos| **pos != Vec2 { x: i32::MIN, y: i32::MIN }).count() as i32 - apples.len() as i32;
+            // Amount of empty cell (-1 to account for the tail which is removed in filter, to get rid of duplicates created when eating an apple)
+            let cells_left = rows * cols - snake.pos.iter().filter(|pos| *pos != snake.pos.front().unwrap()).count() as i32 - apples.len() as i32 - 1;
 
             if cells_left <= 0 {
                 continue;
