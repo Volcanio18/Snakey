@@ -12,6 +12,9 @@ use std::io::Write;
 mod snake;
 use crate::snake::*;
 
+mod apple;
+use crate::apple::*;
+
 pub fn main() {
     const _VERSION: &str = env!("CARGO_PKG_VERSION");
     const GAME_TITLE: &str = concat!("Snakey v", env!("CARGO_PKG_VERSION"));
@@ -20,7 +23,7 @@ pub fn main() {
     const WINDOW_WIDTH: u32 = 800;
     const WINDOW_HEIGHT: u32 = 600;
 
-    const CELL_SIZE: u32 = 20; // Temporary
+    const CELL_SIZE: u32 = 100; // Temporary
     const {
         assert!(CELL_SIZE > 3);
     }
@@ -184,10 +187,19 @@ pub fn main() {
         }
     }
 
-    let mut apples: Vec<Vec2> = Vec::new();
-    for _ in 0..apple_num {
-        apples.push(Vec2::rand(0..cols, 0..rows));
+    let mut apples: Vec<Apple> = Vec::new();
+    for _ in 0..0 {
+        apples.push(Apple::rand(0..cols, 0..rows));
     }
+
+    apples.push(Apple {
+        pos: Vec2 { x: 5, y: 5 },
+        kind: AppleType::Classic,
+    });
+    apples.push(Apple {
+        pos: Vec2 { x: 5, y: 5 },
+        kind: AppleType::Classic,
+    });
 
     let mut last_upd = Instant::now();
 
@@ -238,9 +250,11 @@ pub fn main() {
 
         // Draw apples
 
-        canvas.set_draw_color(Color::RGB(220, 0, 0));
         for apple in apples.iter() {
-            canvas.fill_rect(Rect::new(apple.x * CELL_SIZE as i32 + 1, apple.y * CELL_SIZE as i32 + 1, CELL_SIZE - 2, CELL_SIZE - 2)).unwrap();
+            canvas.set_draw_color(apple.kind);
+            canvas
+                .fill_rect(Rect::new(apple.pos.x * CELL_SIZE as i32 + 1, apple.pos.y * CELL_SIZE as i32 + 1, CELL_SIZE - 2, CELL_SIZE - 2))
+                .unwrap();
         }
 
         // Update window
@@ -274,21 +288,19 @@ pub fn main() {
             break 'running;
         }
 
-        // Note current amount of apple, then remove any apples inside the snake's head
-        let old_apple_count = apples.len();
+        let mut i = 0;
+        while i < apples.len() {
+            if apples[i].pos != *snake.pos.back().unwrap() {
+                i += 1;
+                continue;
+            }
 
-        apples.retain(|apple| *apple != *snake.pos.back().unwrap());
+            apples[i].eaten_by(&mut snake); // Might inverse it in the futur : snake.eat(apple[i].kind)
+            apples.remove(i);
 
-        // Amount of empty cell
-        // Note: if the snake eats 2 apples at once (might happen when we add more stuff), that amount will be inferior to the actual amount of empty cells
-        let cells_left = rows * cols - snake.pos.len() as i32 - apples.len() as i32;
-
-        // With `x` the amount of apples eaten
-        // Grow the snake `x` times, then respawn `x` apples if enough space is available
-        for _ in 0..(old_apple_count - apples.len()) {
-            // Push duplicate Vec2 at the front of snake to compensate for removal below
-            // Also means that if the snake somehow eats 2 apples at once it will indeed grow twice
-            snake.pos.push_front(*snake.pos.front().unwrap());
+            // Amount of empty cell
+            let cells_left =
+                rows * cols - snake.pos.iter().filter(|pos| **pos != Vec2 { x: i32::MIN, y: i32::MIN }).count() as i32 - apples.len() as i32;
 
             if cells_left <= 0 {
                 continue;
@@ -296,11 +308,14 @@ pub fn main() {
 
             let new_apple = loop {
                 let empty_cell = Vec2::rand(0..cols, 0..rows); // Randomly trying in a loop is an horribly unoptimized way of doing it, but it'll do for now
-                if !(snake.pos.contains(&empty_cell) || apples.contains(&empty_cell)) {
+                if !(snake.pos.contains(&empty_cell) || apples.iter().any(|apple| apple.pos == empty_cell)) {
                     break empty_cell;
                 }
             };
-            apples.push(new_apple);
+            apples.push(Apple {
+                pos: new_apple,
+                kind: AppleType::rand(),
+            });
         }
 
         snake.pos.pop_front();
