@@ -104,7 +104,7 @@ pub fn main() {
 
         // Only continue if last snake update was over 200ms ago
         if last_upd.elapsed() < Duration::from_millis(200) {
-            continue;
+            continue 'running;
         }
         last_upd = Instant::now();
 
@@ -130,25 +130,23 @@ pub fn main() {
             break 'running;
         }
 
-        // Check if head is inside an apple, if yes respawn that apple elsewere and continue game loop without shortening the snake
-        for i in 0..apples.len() {
-            if let Some(&head) = snake.pos.back()
-                && apples[i] != head
-            {
-                continue;
-            }
+        // Only keep apples not inside the snake's head, and respawn apples if necessary
+        let old_apple_count = apples.len();
 
-            // TODO: not working perfectly yet
+        apples.retain(|apple| *apple != *snake.pos.back().unwrap());
+
+        for _ in 0..(old_apple_count - apples.len()) {
             let new_apple = loop {
                 let empty_cell = Vec2::rand(0..cols, 0..rows);
                 if !(snake.pos.contains(&empty_cell) || apples.contains(&empty_cell)) {
                     break empty_cell;
                 }
             };
-
-            apples.remove(i);
             apples.push(new_apple);
-            continue 'running;
+
+            // Push duplicate Vec2 at the front of snake to compensate for removal below
+            // Also means that if the snake somehow eats 2 apples at once it will indeed grow twice
+            snake.pos.push_front(*snake.pos.front().unwrap());
         }
 
         snake.pos.pop_front();
