@@ -19,16 +19,19 @@ pub fn main() {
         assert!(CELL_SIZE > 3);
     }
 
+    // Initialize SDL ressources
+
     let sdl_context = sdl3::init().unwrap();
     let video_subsystem = sdl_context.video().unwrap();
 
     let window = video_subsystem.window(GAME_TITLE, 800, 600).position_centered().build().unwrap();
+    let mut canvas = window.into_canvas();
 
-    let (wind_w, wind_h) = window.size();
+    // Initialize Game variables
+
+    let (wind_w, wind_h) = canvas.window().size();
     let cols = (wind_w as i32) / CELL_SIZE - 1;
     let rows = (wind_h as i32) / CELL_SIZE - 1;
-
-    let mut canvas = window.into_canvas();
 
     let mut snake = Snake {
         pos: VecDeque::from([Vec2 { x: 0, y: 0 }, Vec2 { x: 1, y: 0 }, Vec2 { x: 2, y: 0 }]),
@@ -44,9 +47,11 @@ pub fn main() {
 
     let mut last_upd = Instant::now();
 
+    // Start of game loop
+
     let mut event_pump = sdl_context.event_pump().unwrap();
     'running: loop {
-        std::thread::sleep(Duration::new(0, 1_000_000_000u32 / 60)); // Limits game to 60 frame / updates per sec.
+        std::thread::sleep(Duration::new(0, 1_000_000_000u32 / 60)); // Limits game to 60 frames / updates per sec.
 
         for event in event_pump.poll_iter() {
             match event {
@@ -65,6 +70,8 @@ pub fn main() {
             }
         }
 
+        // Draw background
+
         canvas.set_draw_color(Color::RGB(145, 251, 43));
         canvas.clear();
 
@@ -78,23 +85,28 @@ pub fn main() {
             }
         }
 
-        // Out of bounds
+        // Kill game if head is out of the map
         if let Some(&head) = snake.pos.back()
             && (head.x >= cols || head.x < 0 || head.y >= rows || head.y < 0)
         {
             break 'running;
         }
 
+        // Draw snake
+
         canvas.set_draw_color(snake.color);
         for pos in snake.pos.iter() {
             canvas.fill_rect(Rect::new(pos.x * CELL_SIZE + 1, pos.y * CELL_SIZE + 1, CELL_SIZE as u32 - 2, CELL_SIZE as u32 - 2)).unwrap();
         }
+
+        // Draw apples
 
         canvas.set_draw_color(Color::RGB(220, 0, 0));
         for apple in apples.iter() {
             canvas.fill_rect(Rect::new(apple.x * CELL_SIZE + 1, apple.y * CELL_SIZE + 1, CELL_SIZE as u32 - 2, CELL_SIZE as u32 - 2)).unwrap();
         }
 
+        // Update window
         canvas.present();
 
         // Only continue if last snake update was over 200ms ago
@@ -103,6 +115,7 @@ pub fn main() {
         }
         last_upd = Instant::now();
 
+        // Prevent player from going the opposite direction of current
         snake.dir = if snake.dir.opposite_of(&snake.next_dir) {
             snake.dir
         } else {
@@ -115,8 +128,9 @@ pub fn main() {
         if snake.pos.contains(&next_pos) {
             break 'running;
         }
-        snake.pos.push_back(next_pos);
+        snake.pos.push_back(next_pos); // Move snake forward
 
+        // Check if head is inside an apple, if yes respawn that apple elsewere and continue game loop without shortening the snake
         for i in 0..apples.len() {
             let head = *snake.pos.back().unwrap();
 
