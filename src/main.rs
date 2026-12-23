@@ -130,23 +130,33 @@ pub fn main() {
             break 'running;
         }
 
-        // Only keep apples not inside the snake's head, and respawn apples if necessary
+        // Note current amount of apple, then remove any apples inside the snake's head
         let old_apple_count = apples.len();
 
         apples.retain(|apple| *apple != *snake.pos.back().unwrap());
 
+        // Amount of empty cell
+        // Note: if the snake eats 2 apples at once (might happen when we add more stuff), that amount will be inferior to the actual amount of empty cells
+        let cells_left = rows * cols - snake.pos.len() as i32 - apples.len() as i32;
+
+        // With `x` the amount of apples eaten
+        // Grow the snake `x` times, then respawn `x` apples if enough space is available
         for _ in 0..(old_apple_count - apples.len()) {
+            // Push duplicate Vec2 at the front of snake to compensate for removal below
+            // Also means that if the snake somehow eats 2 apples at once it will indeed grow twice
+            snake.pos.push_front(*snake.pos.front().unwrap());
+
+            if cells_left == 0 {
+                continue;
+            }
+
             let new_apple = loop {
-                let empty_cell = Vec2::rand(0..cols, 0..rows);
+                let empty_cell = Vec2::rand(0..cols, 0..rows); // Randomly trying in a loop is an horribly unoptimized way of doing it, but it'll do for now
                 if !(snake.pos.contains(&empty_cell) || apples.contains(&empty_cell)) {
                     break empty_cell;
                 }
             };
             apples.push(new_apple);
-
-            // Push duplicate Vec2 at the front of snake to compensate for removal below
-            // Also means that if the snake somehow eats 2 apples at once it will indeed grow twice
-            snake.pos.push_front(*snake.pos.front().unwrap());
         }
 
         snake.pos.pop_front();
