@@ -28,6 +28,10 @@ pub fn main() {
     // Initialize SDL ressources
 
     let sdl_context = sdl3::init().unwrap();
+
+    sdl3::hint::set("SDL_RENDER_VSYNC", "1"); // Cap fps to screen refresh rate
+    // sdl3::hint::set("SDL_MAIN_CALLBACK_RATE", "60"); // Cap fps to 60 per sec
+
     let video_subsystem = sdl_context.video().unwrap();
 
     let window = video_subsystem
@@ -191,7 +195,7 @@ pub fn main() {
 
     let mut event_pump = sdl_context.event_pump().unwrap();
     'running: loop {
-        std::thread::sleep(Duration::new(0, 1_000_000_000u32 / 60)); // Limits game to 60 frames / updates per sec.
+        // std::thread::sleep(Duration::new(0, 1_000_000_000u32 / 60)); // Limits game to 60 frame / updates per sec.
 
         for event in event_pump.poll_iter() {
             match event {
