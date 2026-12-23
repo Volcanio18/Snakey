@@ -12,11 +12,6 @@ use std::io::Write;
 mod snake;
 use crate::snake::*;
 
-struct Rgb {
-    red: u8,
-    green: u8,
-    blue: u8,
-}
 
 pub fn main() {
     const _VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -83,19 +78,20 @@ pub fn main() {
     input_number.clear();
 
     let snake_colors = [
-        Rgb { red:251, green:247, blue:43}, 
-        Rgb { red:251, green:164, blue:43},
-        Rgb { red:251, green:43, blue:43},
-        Rgb { red:71, green:218, blue:255},
-        Rgb { red:71, green:136, blue:255},
-        Rgb { red:51, green:43, blue:251},
-        Rgb { red:248, green:166, blue:246},
-        Rgb { red:247, green:43, blue:251},
-        Rgb { red:159, green:43, blue:251}
+        Color::RGB(251, 247, 43),
+        Color::RGB(251, 164, 43),
+        Color::RGB(251, 43, 43),
+        Color::RGB(71, 218, 255),
+        Color::RGB(71, 136, 255),
+        Color::RGB(51, 43, 251),
+        Color::RGB(248, 166, 246),
+        Color::RGB(247, 43, 251),
+        Color::RGB(159, 43, 251),
     ];
 
-    for (index, color) in snake_colors.iter().enumerate(){
-        print!("{}) \x1b[38;2;{};{};{}m███\x1b[0m", index + 1, color.red, color.green, color.blue);
+    for (index, color) in snake_colors.iter().enumerate() {
+        print!("{}) \x1b[38;2;{};{};{}m███\x1b[0m",index + 1,color.r,color.g,color.b
+        );
         if (index + 1) % 3 == 0 {
             print!("\n\n");
         } else {
@@ -178,12 +174,7 @@ pub fn main() {
                     break 'rgb;
                 }
             } else {
-                let rgb_snake_color: &Rgb = &snake_colors[(num - 1) as usize];
-                snake.color = Color::RGB(
-                    rgb_snake_color.red,
-                    rgb_snake_color.green,
-                    rgb_snake_color.blue,
-                );
+                snake.color = snake_colors[(num - 1) as usize];
                 verif_snake_color = false;
             }
 
