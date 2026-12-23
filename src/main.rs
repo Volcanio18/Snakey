@@ -31,7 +31,7 @@ pub fn main() {
 
     sdl3::hint::set("SDL_RENDER_VSYNC", "1"); // Cap fps to screen refresh rate
     // sdl3::hint::set("SDL_MAIN_CALLBACK_RATE", "60"); // Cap fps to 60 per sec
-  
+
     let video_subsystem = sdl_context.video().unwrap();
 
     let window = video_subsystem
