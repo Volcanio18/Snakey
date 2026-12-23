@@ -85,13 +85,6 @@ pub fn main() {
             }
         }
 
-        // Kill game if head is out of the map
-        if let Some(&head) = snake.pos.back()
-            && (head.x >= cols || head.x < 0 || head.y >= rows || head.y < 0)
-        {
-            break 'running;
-        }
-
         // Draw snake
 
         canvas.set_draw_color(snake.color);
@@ -130,11 +123,18 @@ pub fn main() {
         }
         snake.pos.push_back(next_pos); // Move snake forward
 
+        // Kill game if head is out of the map
+        if let Some(&head) = snake.pos.back()
+            && (head.x >= cols || head.x < 0 || head.y >= rows || head.y < 0)
+        {
+            break 'running;
+        }
+
         // Check if head is inside an apple, if yes respawn that apple elsewere and continue game loop without shortening the snake
         for i in 0..apples.len() {
-            let head = *snake.pos.back().unwrap();
-
-            if apples[i] != head {
+            if let Some(&head) = snake.pos.back()
+                && apples[i] != head
+            {
                 continue;
             }
 
