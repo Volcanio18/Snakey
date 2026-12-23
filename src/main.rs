@@ -12,7 +12,6 @@ use std::io::Write;
 mod snake;
 use crate::snake::*;
 
-
 pub fn main() {
     const _VERSION: &str = env!("CARGO_PKG_VERSION");
     const GAME_TITLE: &str = concat!("Snakey v", env!("CARGO_PKG_VERSION"));
@@ -47,12 +46,13 @@ pub fn main() {
     print!("Enter the number of apples (MAX 20 | DEFAULT 3): ");
     while verif_apple {
         std::io::stdout().flush().expect("Output error");
-        if std::io::stdin().read_line(&mut input_number).ok().is_none(){
+        if std::io::stdin().read_line(&mut input_number).ok().is_none() {
             eprintln!("Read error");
             return;
         }
 
-        if input_number.trim().is_empty() { // Default
+        if input_number.trim().is_empty() {
+            // Default
             break;
         }
 
@@ -66,12 +66,12 @@ pub fn main() {
                 println!("You pick {res} apple(s)\n\n");
                 apple_num = res;
                 verif_apple = false;
-            },
+            }
             Err(e) => {
                 println!("That's not a valide number, reason : {e}");
                 print!("Retry: ");
                 input_number.clear();
-            },
+            }
         };
     }
 
@@ -90,15 +90,13 @@ pub fn main() {
     ];
 
     for (index, color) in snake_colors.iter().enumerate() {
-        print!("{}) \x1b[38;2;{};{};{}m███\x1b[0m",index + 1,color.r,color.g,color.b
-        );
+        print!("{}) \x1b[38;2;{};{};{}m███\x1b[0m", index + 1, color.r, color.g, color.b);
         if (index + 1) % 3 == 0 {
             print!("\n\n");
         } else {
             print!("\t\t\t");
         }
     }
-
 
     // Initialize Game variables
 
@@ -115,8 +113,7 @@ pub fn main() {
         next_dir: Direction::Right,
     };
 
-
-    print!("Enter a color for snake (DEFAULT 6 | CUSTOM 0): "); 
+    print!("Enter a color for snake (DEFAULT 6 | CUSTOM 0): ");
     let mut verif_snake_color: bool = true;
 
     while verif_snake_color {
@@ -132,53 +129,53 @@ pub fn main() {
         }
 
         match input_number.trim().parse::<i32>() {
-        Ok(num) => {
-            let max_preset: i32 = snake_colors.len().try_into().unwrap();
-            if num < 0 || num > max_preset {
-                print!("You picked an invalid number! Choose again: ");
-                input_number.clear();
-                continue;
-            }
+            Ok(num) => {
+                let max_preset: i32 = snake_colors.len().try_into().unwrap();
+                if num < 0 || num > max_preset {
+                    print!("You picked an invalid number! Choose again: ");
+                    input_number.clear();
+                    continue;
+                }
 
-            if num == 0 {
-                let mut rgb_number = String::new();
-                print!("Enter your RGB color (format: 111 211 192): ");
+                if num == 0 {
+                    let mut rgb_number = String::new();
+                    print!("Enter your RGB color (format: 111 211 192): ");
 
-                'rgb: loop {
-                    std::io::stdout().flush().expect("Output error");
-                    rgb_number.clear();
-                    if std::io::stdin().read_line(&mut rgb_number).ok().is_none() {
-                        eprintln!("Read error");
-                        return;
-                    }
+                    'rgb: loop {
+                        std::io::stdout().flush().expect("Output error");
+                        rgb_number.clear();
+                        if std::io::stdin().read_line(&mut rgb_number).ok().is_none() {
+                            eprintln!("Read error");
+                            return;
+                        }
 
-                    let parts: Vec<&str> = rgb_number.split_whitespace().collect();
-                    if parts.len() != 3 {
-                        print!("Invalid RGB values. Try again: ");
-                        continue 'rgb;
-                    }
+                        let parts: Vec<&str> = rgb_number.split_whitespace().collect();
+                        if parts.len() != 3 {
+                            print!("Invalid RGB values. Try again: ");
+                            continue 'rgb;
+                        }
 
-                    let mut rgb_palette = [0u8; 3];
-                    for (i, part) in parts.iter().enumerate() {
-                        match part.trim().parse::<u8>() {
-                            Ok(color) => rgb_palette[i] = color,
-                            Err(_) => {
-                                print!("Invalid RGB values. Try again: ");
-                                continue 'rgb;
+                        let mut rgb_palette = [0u8; 3];
+                        for (i, part) in parts.iter().enumerate() {
+                            match part.trim().parse::<u8>() {
+                                Ok(color) => rgb_palette[i] = color,
+                                Err(_) => {
+                                    print!("Invalid RGB values. Try again: ");
+                                    continue 'rgb;
+                                }
                             }
                         }
+
+                        snake.color = Color::RGB(rgb_palette[0], rgb_palette[1], rgb_palette[2]);
+                        verif_snake_color = false;
+                        break 'rgb;
                     }
-
-                    snake.color = Color::RGB(rgb_palette[0], rgb_palette[1], rgb_palette[2]);
+                } else {
+                    snake.color = snake_colors[(num - 1) as usize];
                     verif_snake_color = false;
-                    break 'rgb;
                 }
-            } else {
-                snake.color = snake_colors[(num - 1) as usize];
-                verif_snake_color = false;
-            }
 
-            input_number.clear();
+                input_number.clear();
             }
             Err(e) => {
                 print!("Invalid input ({e}). Try again: ");
