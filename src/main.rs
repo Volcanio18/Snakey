@@ -14,7 +14,11 @@ pub fn main() {
     const _VERSION: &str = env!("CARGO_PKG_VERSION");
     const GAME_TITLE: &str = concat!("Snakey v", env!("CARGO_PKG_VERSION"));
 
-    const CELL_SIZE: i32 = 20; // Temporary
+    // Not absolute, will try to make the window as close to it as possible while satisfying CELL_SIZE.
+    const WINDOW_WIDTH: u32 = 800;
+    const WINDOW_HEIGHT: u32 = 600;
+
+    const CELL_SIZE: u32 = 20; // Temporary
     const {
         assert!(CELL_SIZE > 3);
     }
@@ -24,14 +28,22 @@ pub fn main() {
     let sdl_context = sdl3::init().unwrap();
     let video_subsystem = sdl_context.video().unwrap();
 
-    let window = video_subsystem.window(GAME_TITLE, 800, 600).position_centered().build().unwrap();
+    let window = video_subsystem
+        .window(GAME_TITLE, WINDOW_WIDTH - WINDOW_WIDTH % CELL_SIZE, WINDOW_HEIGHT - WINDOW_HEIGHT % CELL_SIZE)
+        .position_centered()
+        .borderless() // Temporary, on some OS the window's height include the top bar which causes a ton of problem. Need to use SDL_GetWindowBordersSize to fix it.
+        .build()
+        .unwrap();
+
     let mut canvas = window.into_canvas();
 
     // Initialize Game variables
 
     let (wind_w, wind_h) = canvas.window().size();
-    let cols = (wind_w as i32) / CELL_SIZE - 1;
-    let rows = (wind_h as i32) / CELL_SIZE - 1;
+    let cols = (wind_w / CELL_SIZE) as i32;
+    let rows = (wind_h / CELL_SIZE) as i32;
+
+    assert!(cols >= 0 && rows >= 0);
 
     let mut snake = Snake {
         pos: VecDeque::from([Vec2 { x: 0, y: 0 }, Vec2 { x: 1, y: 0 }, Vec2 { x: 2, y: 0 }]),
@@ -81,7 +93,7 @@ pub fn main() {
                 if (row + col) % 2 == 0 {
                     continue;
                 }
-                canvas.fill_rect(Rect::new(col * CELL_SIZE, row * CELL_SIZE, CELL_SIZE as u32, CELL_SIZE as u32)).unwrap();
+                canvas.fill_rect(Rect::new(col * CELL_SIZE as i32, row * CELL_SIZE as i32, CELL_SIZE, CELL_SIZE)).unwrap();
             }
         }
 
@@ -89,14 +101,14 @@ pub fn main() {
 
         canvas.set_draw_color(snake.color);
         for pos in snake.pos.iter() {
-            canvas.fill_rect(Rect::new(pos.x * CELL_SIZE + 1, pos.y * CELL_SIZE + 1, CELL_SIZE as u32 - 2, CELL_SIZE as u32 - 2)).unwrap();
+            canvas.fill_rect(Rect::new(pos.x * CELL_SIZE as i32 + 1, pos.y * CELL_SIZE as i32 + 1, CELL_SIZE - 2, CELL_SIZE - 2)).unwrap();
         }
 
         // Draw apples
 
         canvas.set_draw_color(Color::RGB(220, 0, 0));
         for apple in apples.iter() {
-            canvas.fill_rect(Rect::new(apple.x * CELL_SIZE + 1, apple.y * CELL_SIZE + 1, CELL_SIZE as u32 - 2, CELL_SIZE as u32 - 2)).unwrap();
+            canvas.fill_rect(Rect::new(apple.x * CELL_SIZE as i32 + 1, apple.y * CELL_SIZE as i32 + 1, CELL_SIZE - 2, CELL_SIZE - 2)).unwrap();
         }
 
         // Update window
@@ -146,7 +158,7 @@ pub fn main() {
             // Also means that if the snake somehow eats 2 apples at once it will indeed grow twice
             snake.pos.push_front(*snake.pos.front().unwrap());
 
-            if cells_left == 0 {
+            if cells_left <= 0 {
                 continue;
             }
 
