@@ -71,6 +71,16 @@ impl Direction {
             Direction::Right => Direction::Left,
         }
     }
+
+    pub fn direction_between(from: Vec2, to: Vec2) -> Result<Direction, ()> {
+        match (to.x - from.x, to.y - from.y) {
+            (1, 0) => Ok(Direction::Right),
+            (-1, 0) => Ok(Direction::Left),
+            (0, 1) => Ok(Direction::Down),
+            (0, -1) => Ok(Direction::Up),
+            _ => Err(()),
+        }
+    }
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -87,4 +97,5 @@ pub struct Snake {
     pub body: VecDeque<SnakeSegment>,
     pub color: Color,
     pub next_dir: Direction,
+    pub growth_left: i32,
 }

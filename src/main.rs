@@ -130,6 +130,7 @@ pub fn main() {
         ]),
         color: Color::RGB(51, 43, 251),
         next_dir: Direction::Right,
+        growth_left: 0,
     };
 
     print!("Enter a color for snake (DEFAULT 6 | CUSTOM 0): ");
@@ -380,10 +381,7 @@ pub fn main() {
             apples.remove(i);
 
             // Amount of empty cell (-1 to account for the tail which is removed in filter, to get rid of duplicates created when eating an apple)
-            let cells_left = rows * cols
-                - snake.body.iter().filter(|segment| segment.pos != snake.body.front().unwrap().pos).count() as i32
-                - apples.len() as i32
-                - 1;
+            let cells_left = rows * cols - snake.body.len() as i32 - apples.len() as i32;
 
             if cells_left <= 0 {
                 continue;
@@ -401,6 +399,10 @@ pub fn main() {
             });
         }
 
-        snake.body.pop_front();
+        if snake.growth_left > 0 {
+            snake.growth_left -= 1;
+        } else {
+            snake.body.pop_front();
+        }
     }
 }

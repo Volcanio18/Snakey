@@ -8,7 +8,7 @@ use crate::snake::*;
 pub enum AppleType {
     Classic,
     // Warp, // Need AppState or similar, can't be cleanly implemented without Callback API
-    Reverse,
+    Reverse, // Temp disabled
     Shrink,
 }
 
@@ -30,7 +30,7 @@ impl From<AppleType> for Color {
 
 impl AppleType {
     pub fn rand() -> AppleType {
-        *[AppleType::Classic, AppleType::Reverse, AppleType::Shrink].choose(&mut rand::rng()).unwrap()
+        *[AppleType::Classic, AppleType::Shrink].choose(&mut rand::rng()).unwrap()
     }
 }
 
@@ -52,7 +52,7 @@ impl Apple {
     }
 
     pub fn classic_effect(snake: &mut Snake) {
-        snake.body.push_front(*snake.body.front().unwrap());
+        snake.growth_left += 1;
     }
 
     // fn warp_effect(snake: &mut Snake) {
@@ -60,11 +60,13 @@ impl Apple {
     // }
 
     pub fn reverse_effet(snake: &mut Snake) {
-        snake.body.push_back(*snake.body.back().unwrap());
+        snake.growth_left += 1;
         snake.body.make_contiguous().reverse();
-        for segment in &mut snake.body {
-            segment.dir = segment.dir.get_opposite();
+
+        for i in 0..snake.body.len() - 1 {
+            snake.body[i].dir = Direction::direction_between(snake.body[i].pos, snake.body[i + 1].pos).unwrap();
         }
+
         snake.next_dir = snake.body.back().unwrap().dir;
     }
 
