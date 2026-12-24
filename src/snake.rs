@@ -77,9 +77,14 @@ impl Direction {
 // Snake
 ///////////////////////////////////////////////////////////////////////////////
 
-pub struct Snake {
-    pub pos: VecDeque<Vec2>,
-    pub color: Color,
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct SnakeSegment {
+    pub pos: Vec2,
     pub dir: Direction,
+}
+
+pub struct Snake {
+    pub body: VecDeque<SnakeSegment>,
+    pub color: Color,
     pub next_dir: Direction,
 }

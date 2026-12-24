@@ -29,7 +29,7 @@ impl From<AppleType> for Color {
 impl AppleType {
     pub fn rand() -> AppleType {
         //*[AppleType::Classic, AppleType::Reverse, AppleType::Shrink].choose(&mut rand::rng()).unwrap()
-        AppleType::Shrink
+        AppleType::Classic
     }
 }
 
@@ -51,7 +51,7 @@ impl Apple {
     }
 
     pub fn classic_effect(snake: &mut Snake) {
-        snake.pos.push_front(*snake.pos.front().unwrap());
+        snake.body.push_front(*snake.body.front().unwrap());
     }
 
     // fn warp_effect(snake: &mut Snake) {
@@ -59,12 +59,13 @@ impl Apple {
     // }
 
     pub fn reverse_effet(snake: &mut Snake) {
-        snake.pos.make_contiguous().reverse();
+        snake.body.make_contiguous().reverse();
+        snake.next_dir = snake.body.back().unwrap().dir.get_opposite();
     }
 
     pub fn shrink_effet(snake: &mut Snake) {
-        if snake.pos.len() > 3 {
-            snake.pos.pop_front();
+        if snake.body.len() > 3 {
+            snake.body.pop_front();
         }
     }
 }

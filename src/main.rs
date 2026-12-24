@@ -114,9 +114,21 @@ pub fn main() {
     assert!(cols >= 0 && rows >= 0);
 
     let mut snake = Snake {
-        pos: VecDeque::from([Vec2 { x: 0, y: 0 }, Vec2 { x: 1, y: 0 }, Vec2 { x: 2, y: 0 }]),
+        body: VecDeque::from([
+            SnakeSegment {
+                pos: Vec2 { x: 0, y: 0 },
+                dir: Direction::Right,
+            },
+            SnakeSegment {
+                pos: Vec2 { x: 1, y: 0 },
+                dir: Direction::Right,
+            },
+            SnakeSegment {
+                pos: Vec2 { x: 2, y: 0 },
+                dir: Direction::Right,
+            },
+        ]),
         color: Color::RGB(51, 43, 251),
-        dir: Direction::Right,
         next_dir: Direction::Right,
     };
 
@@ -196,7 +208,7 @@ pub fn main() {
     while (apples.len() as i32) < apple_num {
         let new_apple = loop {
             let empty_cell = Vec2::rand(0..cols, 0..rows); // Randomly trying in a loop is an horribly unoptimized way of doing it, but it'll do for now
-            if !(snake.pos.contains(&empty_cell) || apples.iter().any(|apple| apple.pos == empty_cell)) {
+            if !(snake.body.iter().any(|segment| segment.pos == empty_cell) || apples.iter().any(|apple| apple.pos == empty_cell)) {
                 break empty_cell;
             }
         };
@@ -249,8 +261,10 @@ pub fn main() {
         // Draw snake
 
         canvas.set_draw_color(snake.color);
-        for pos in snake.pos.iter() {
-            canvas.fill_rect(Rect::new(pos.x * CELL_SIZE as i32 + 1, pos.y * CELL_SIZE as i32 + 1, CELL_SIZE - 2, CELL_SIZE - 2)).unwrap();
+        for segment in snake.body.iter() {
+            canvas
+                .fill_rect(Rect::new(segment.pos.x * CELL_SIZE as i32 + 1, segment.pos.y * CELL_SIZE as i32 + 1, CELL_SIZE - 2, CELL_SIZE - 2))
+                .unwrap();
         }
 
         // Draw apples
@@ -272,22 +286,25 @@ pub fn main() {
         last_upd = Instant::now();
 
         // Prevent player from going the opposite direction of current
-        snake.dir = if snake.dir.opposite_of(&snake.next_dir) {
-            snake.dir
+        snake.next_dir = if snake.body.back().unwrap().dir.opposite_of(&snake.next_dir) {
+            snake.body.back().unwrap().dir
         } else {
             snake.next_dir
         };
 
-        let next_pos = *snake.pos.back().unwrap() + snake.dir.into();
+        let next_pos = snake.body.back().unwrap().pos + snake.next_dir.into();
 
         // Kill game if body contains next head position
-        if snake.pos.contains(&next_pos) {
+        if snake.body.iter().any(|segment| segment.pos == next_pos) {
             break 'running;
         }
-        snake.pos.push_back(next_pos); // Move snake forward
+        snake.body.push_back(SnakeSegment {
+            pos: next_pos,
+            dir: snake.next_dir,
+        }); // Move snake forward
 
         // Kill game if head is out of the map
-        if let Some(&head) = snake.pos.back()
+        if let head = snake.body.back().unwrap().pos
             && (head.x >= cols || head.x < 0 || head.y >= rows || head.y < 0)
         {
             break 'running;
@@ -295,7 +312,7 @@ pub fn main() {
 
         let mut i = 0;
         while i < apples.len() {
-            if apples[i].pos != *snake.pos.back().unwrap() {
+            if apples[i].pos != snake.body.back().unwrap().pos {
                 i += 1;
                 continue;
             }
@@ -304,7 +321,10 @@ pub fn main() {
             apples.remove(i);
 
             // Amount of empty cell (-1 to account for the tail which is removed in filter, to get rid of duplicates created when eating an apple)
-            let cells_left = rows * cols - snake.pos.iter().filter(|pos| *pos != snake.pos.front().unwrap()).count() as i32 - apples.len() as i32 - 1;
+            let cells_left = rows * cols
+                - snake.body.iter().filter(|segment| segment.pos != snake.body.front().unwrap().pos).count() as i32
+                - apples.len() as i32
+                - 1;
 
             if cells_left <= 0 {
                 continue;
@@ -312,7 +332,7 @@ pub fn main() {
 
             let new_apple = loop {
                 let empty_cell = Vec2::rand(0..cols, 0..rows); // Randomly trying in a loop is an horribly unoptimized way of doing it, but it'll do for now
-                if !(snake.pos.contains(&empty_cell) || apples.iter().any(|apple| apple.pos == empty_cell)) {
+                if !(snake.body.iter().any(|segment| segment.pos == empty_cell) || apples.iter().any(|apple| apple.pos == empty_cell)) {
                     break empty_cell;
                 }
             };
@@ -322,6 +342,6 @@ pub fn main() {
             });
         }
 
-        snake.pos.pop_front();
+        snake.body.pop_front();
     }
 }
