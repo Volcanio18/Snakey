@@ -21,7 +21,7 @@ impl From<AppleType> for Color {
             AppleType::Classic => Color::RGB(220, 0, 0),
             // AppleType::Warp => Color::RGB(111, 24, 163),
             AppleType::Reverse => Color::RGB(35, 255, 255),
-            AppleType::Shrink => Color::RGB(160, 187, 32),
+            AppleType::Shrink => Color::RGB(130, 157, 02),
         }
     }
 }
