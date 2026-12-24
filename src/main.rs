@@ -260,11 +260,70 @@ pub fn main() {
 
         // Draw snake
 
+        let snake_thickness = (CELL_SIZE as f64) * 40.0 / 100.0;
         canvas.set_draw_color(snake.color);
-        for segment in snake.body.iter() {
-            canvas
-                .fill_rect(Rect::new(segment.pos.x * CELL_SIZE as i32 + 1, segment.pos.y * CELL_SIZE as i32 + 1, CELL_SIZE - 2, CELL_SIZE - 2))
-                .unwrap();
+        for i in 0..snake.body.len() {
+            let segment = snake.body.get(i).unwrap();
+            // Temporary, until I find the math operation to get the correct one in one go
+            let mut rect = match segment.dir {
+                Direction::Up => Rect::new(
+                    (segment.pos.x as f64 * CELL_SIZE as f64 + CELL_SIZE as f64 / 2.0 - snake_thickness / 2.0) as i32,
+                    (segment.pos.y as f64 * CELL_SIZE as f64 + CELL_SIZE as f64 / 2.0 - snake_thickness / 2.0) as i32,
+                    snake_thickness as u32,
+                    (CELL_SIZE as f64 / 2.0 + snake_thickness / 2.0) as u32,
+                ),
+                Direction::Down => Rect::new(
+                    (segment.pos.x as f64 * CELL_SIZE as f64 + CELL_SIZE as f64 / 2.0 - snake_thickness / 2.0) as i32,
+                    segment.pos.y * CELL_SIZE as i32,
+                    snake_thickness as u32,
+                    (CELL_SIZE as f64 / 2.0 + snake_thickness / 2.0) as u32,
+                ),
+                Direction::Left => Rect::new(
+                    (segment.pos.x as f64 * CELL_SIZE as f64 + CELL_SIZE as f64 / 2.0 - snake_thickness / 2.0) as i32,
+                    (segment.pos.y as f64 * CELL_SIZE as f64 + CELL_SIZE as f64 / 2.0 - snake_thickness / 2.0) as i32,
+                    (CELL_SIZE as f64 / 2.0 + snake_thickness / 2.0) as u32,
+                    snake_thickness as u32,
+                ),
+                Direction::Right => Rect::new(
+                    segment.pos.x * CELL_SIZE as i32,
+                    (segment.pos.y as f64 * CELL_SIZE as f64 + CELL_SIZE as f64 / 2.0 - snake_thickness / 2.0) as i32,
+                    (CELL_SIZE as f64 / 2.0 + snake_thickness / 2.0) as u32,
+                    snake_thickness as u32,
+                ),
+            };
+            canvas.fill_rect(rect).unwrap();
+            if i == snake.body.len() - 1 {
+                break;
+            }
+
+            let next = snake.body.get(i + 1).unwrap();
+            rect = match next.dir {
+                Direction::Down => Rect::new(
+                    (segment.pos.x as f64 * CELL_SIZE as f64 + CELL_SIZE as f64 / 2.0 - snake_thickness / 2.0) as i32,
+                    (segment.pos.y as f64 * CELL_SIZE as f64 + CELL_SIZE as f64 / 2.0 - snake_thickness / 2.0) as i32,
+                    snake_thickness as u32,
+                    (CELL_SIZE as f64 / 2.0 + snake_thickness / 2.0) as u32,
+                ),
+                Direction::Up => Rect::new(
+                    (segment.pos.x as f64 * CELL_SIZE as f64 + CELL_SIZE as f64 / 2.0 - snake_thickness / 2.0) as i32,
+                    segment.pos.y * CELL_SIZE as i32,
+                    snake_thickness as u32,
+                    (CELL_SIZE as f64 / 2.0 + snake_thickness / 2.0) as u32,
+                ),
+                Direction::Right => Rect::new(
+                    (segment.pos.x as f64 * CELL_SIZE as f64 + CELL_SIZE as f64 / 2.0 - snake_thickness / 2.0) as i32,
+                    (segment.pos.y as f64 * CELL_SIZE as f64 + CELL_SIZE as f64 / 2.0 - snake_thickness / 2.0) as i32,
+                    (CELL_SIZE as f64 / 2.0 + snake_thickness / 2.0) as u32,
+                    snake_thickness as u32,
+                ),
+                Direction::Left => Rect::new(
+                    segment.pos.x * CELL_SIZE as i32,
+                    (segment.pos.y as f64 * CELL_SIZE as f64 + CELL_SIZE as f64 / 2.0 - snake_thickness / 2.0) as i32,
+                    (CELL_SIZE as f64 / 2.0 + snake_thickness / 2.0) as u32,
+                    snake_thickness as u32,
+                ),
+            };
+            canvas.fill_rect(rect).unwrap();
         }
 
         // Draw apples
