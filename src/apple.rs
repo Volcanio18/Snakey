@@ -23,7 +23,7 @@ impl From<AppleType> for Color {
             AppleType::Classic => Color::RGB(220, 0, 0),
             // AppleType::Warp => Color::RGB(111, 24, 163),
             AppleType::Reverse => Color::RGB(35, 255, 255),
-            AppleType::Shrink => Color::RGB(130, 157, 02),
+            AppleType::Shrink => Color::RGB(130, 157, 2),
         }
     }
 }
@@ -42,7 +42,7 @@ impl Apple {
     //     }
     // }
 
-    pub fn eaten_by(&self, snake: &mut Snake) -> () {
+    pub fn eaten_by(&self, snake: &mut Snake) {
         match self.kind {
             AppleType::Classic => Self::classic_effect(snake),
             // AppleType::Warp => Self::classic_effect(snake),
