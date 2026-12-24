@@ -12,6 +12,9 @@ use std::io::Write;
 mod snake;
 use crate::snake::*;
 
+mod apple;
+use crate::apple::*;
+
 pub fn main() {
     const _VERSION: &str = env!("CARGO_PKG_VERSION");
     const GAME_TITLE: &str = concat!("Snakey v", env!("CARGO_PKG_VERSION"));
@@ -111,10 +114,23 @@ pub fn main() {
     assert!(cols >= 0 && rows >= 0);
 
     let mut snake = Snake {
-        pos: VecDeque::from([Vec2 { x: 0, y: 0 }, Vec2 { x: 1, y: 0 }, Vec2 { x: 2, y: 0 }]),
+        body: VecDeque::from([
+            SnakeSegment {
+                pos: Vec2 { x: 0, y: 0 },
+                dir: Direction::Right,
+            },
+            SnakeSegment {
+                pos: Vec2 { x: 1, y: 0 },
+                dir: Direction::Right,
+            },
+            SnakeSegment {
+                pos: Vec2 { x: 2, y: 0 },
+                dir: Direction::Right,
+            },
+        ]),
         color: Color::RGB(51, 43, 251),
-        dir: Direction::Right,
         next_dir: Direction::Right,
+        growth_left: 0,
     };
 
     print!("Enter a color for snake (DEFAULT 6 | CUSTOM 0): ");
@@ -184,9 +200,23 @@ pub fn main() {
         }
     }
 
-    let mut apples: Vec<Vec2> = Vec::new();
-    for _ in 0..apple_num {
-        apples.push(Vec2::rand(0..cols, 0..rows));
+    if rows * cols < apple_num {
+        print!("Too many apple for a map this size!");
+        return;
+    }
+
+    let mut apples: Vec<Apple> = Vec::new();
+    while (apples.len() as i32) < apple_num {
+        let new_apple = loop {
+            let empty_cell = Vec2::rand(0..cols, 0..rows); // Randomly trying in a loop is an horribly unoptimized way of doing it, but it'll do for now
+            if !(snake.body.iter().any(|segment| segment.pos == empty_cell) || apples.iter().any(|apple| apple.pos == empty_cell)) {
+                break empty_cell;
+            }
+        };
+        apples.push(Apple {
+            pos: new_apple,
+            kind: AppleType::rand(),
+        });
     }
 
     let mut last_upd = Instant::now();
@@ -231,16 +261,79 @@ pub fn main() {
 
         // Draw snake
 
+        let snake_thickness = (CELL_SIZE as f64) * 40.0 / 100.0;
         canvas.set_draw_color(snake.color);
-        for pos in snake.pos.iter() {
-            canvas.fill_rect(Rect::new(pos.x * CELL_SIZE as i32 + 1, pos.y * CELL_SIZE as i32 + 1, CELL_SIZE - 2, CELL_SIZE - 2)).unwrap();
+        for i in 0..snake.body.len() {
+            let segment = snake.body.get(i).unwrap();
+            // Temporary, until I find the math operation to get the correct one in one go
+            let mut rect = match segment.dir {
+                Direction::Up => Rect::new(
+                    (segment.pos.x as f64 * CELL_SIZE as f64 + CELL_SIZE as f64 / 2.0 - snake_thickness / 2.0) as i32,
+                    (segment.pos.y as f64 * CELL_SIZE as f64 + CELL_SIZE as f64 / 2.0 - snake_thickness / 2.0) as i32,
+                    snake_thickness as u32,
+                    (CELL_SIZE as f64 / 2.0 + snake_thickness / 2.0) as u32,
+                ),
+                Direction::Down => Rect::new(
+                    (segment.pos.x as f64 * CELL_SIZE as f64 + CELL_SIZE as f64 / 2.0 - snake_thickness / 2.0) as i32,
+                    segment.pos.y * CELL_SIZE as i32,
+                    snake_thickness as u32,
+                    (CELL_SIZE as f64 / 2.0 + snake_thickness / 2.0) as u32,
+                ),
+                Direction::Left => Rect::new(
+                    (segment.pos.x as f64 * CELL_SIZE as f64 + CELL_SIZE as f64 / 2.0 - snake_thickness / 2.0) as i32,
+                    (segment.pos.y as f64 * CELL_SIZE as f64 + CELL_SIZE as f64 / 2.0 - snake_thickness / 2.0) as i32,
+                    (CELL_SIZE as f64 / 2.0 + snake_thickness / 2.0) as u32,
+                    snake_thickness as u32,
+                ),
+                Direction::Right => Rect::new(
+                    segment.pos.x * CELL_SIZE as i32,
+                    (segment.pos.y as f64 * CELL_SIZE as f64 + CELL_SIZE as f64 / 2.0 - snake_thickness / 2.0) as i32,
+                    (CELL_SIZE as f64 / 2.0 + snake_thickness / 2.0) as u32,
+                    snake_thickness as u32,
+                ),
+            };
+            canvas.fill_rect(rect).unwrap();
+            if i == snake.body.len() - 1 {
+                break;
+            }
+
+            let next = snake.body.get(i + 1).unwrap();
+            rect = match next.dir {
+                Direction::Down => Rect::new(
+                    (segment.pos.x as f64 * CELL_SIZE as f64 + CELL_SIZE as f64 / 2.0 - snake_thickness / 2.0) as i32,
+                    (segment.pos.y as f64 * CELL_SIZE as f64 + CELL_SIZE as f64 / 2.0 - snake_thickness / 2.0) as i32,
+                    snake_thickness as u32,
+                    (CELL_SIZE as f64 / 2.0 + snake_thickness / 2.0) as u32,
+                ),
+                Direction::Up => Rect::new(
+                    (segment.pos.x as f64 * CELL_SIZE as f64 + CELL_SIZE as f64 / 2.0 - snake_thickness / 2.0) as i32,
+                    segment.pos.y * CELL_SIZE as i32,
+                    snake_thickness as u32,
+                    (CELL_SIZE as f64 / 2.0 + snake_thickness / 2.0) as u32,
+                ),
+                Direction::Right => Rect::new(
+                    (segment.pos.x as f64 * CELL_SIZE as f64 + CELL_SIZE as f64 / 2.0 - snake_thickness / 2.0) as i32,
+                    (segment.pos.y as f64 * CELL_SIZE as f64 + CELL_SIZE as f64 / 2.0 - snake_thickness / 2.0) as i32,
+                    (CELL_SIZE as f64 / 2.0 + snake_thickness / 2.0) as u32,
+                    snake_thickness as u32,
+                ),
+                Direction::Left => Rect::new(
+                    segment.pos.x * CELL_SIZE as i32,
+                    (segment.pos.y as f64 * CELL_SIZE as f64 + CELL_SIZE as f64 / 2.0 - snake_thickness / 2.0) as i32,
+                    (CELL_SIZE as f64 / 2.0 + snake_thickness / 2.0) as u32,
+                    snake_thickness as u32,
+                ),
+            };
+            canvas.fill_rect(rect).unwrap();
         }
 
         // Draw apples
 
-        canvas.set_draw_color(Color::RGB(220, 0, 0));
         for apple in apples.iter() {
-            canvas.fill_rect(Rect::new(apple.x * CELL_SIZE as i32 + 1, apple.y * CELL_SIZE as i32 + 1, CELL_SIZE - 2, CELL_SIZE - 2)).unwrap();
+            canvas.set_draw_color(apple.kind);
+            canvas
+                .fill_rect(Rect::new(apple.pos.x * CELL_SIZE as i32 + 1, apple.pos.y * CELL_SIZE as i32 + 1, CELL_SIZE - 2, CELL_SIZE - 2))
+                .unwrap();
         }
 
         // Update window
@@ -253,42 +346,42 @@ pub fn main() {
         last_upd = Instant::now();
 
         // Prevent player from going the opposite direction of current
-        snake.dir = if snake.dir.opposite_of(&snake.next_dir) {
-            snake.dir
+        snake.next_dir = if snake.body.back().unwrap().dir.opposite_of(&snake.next_dir) {
+            snake.body.back().unwrap().dir
         } else {
             snake.next_dir
         };
 
-        let next_pos = *snake.pos.back().unwrap() + snake.dir.into();
+        let next_pos = snake.body.back().unwrap().pos + snake.next_dir.into();
 
         // Kill game if body contains next head position
-        if snake.pos.contains(&next_pos) {
+        if snake.body.iter().any(|segment| segment.pos == next_pos) {
             break 'running;
         }
-        snake.pos.push_back(next_pos); // Move snake forward
+        snake.body.push_back(SnakeSegment {
+            pos: next_pos,
+            dir: snake.next_dir,
+        }); // Move snake forward
 
         // Kill game if head is out of the map
-        if let Some(&head) = snake.pos.back()
+        if let head = snake.body.back().unwrap().pos
             && (head.x >= cols || head.x < 0 || head.y >= rows || head.y < 0)
         {
             break 'running;
         }
 
-        // Note current amount of apple, then remove any apples inside the snake's head
-        let old_apple_count = apples.len();
+        let mut i = 0;
+        while i < apples.len() {
+            if apples[i].pos != snake.body.back().unwrap().pos {
+                i += 1;
+                continue;
+            }
 
-        apples.retain(|apple| *apple != *snake.pos.back().unwrap());
+            apples[i].eaten_by(&mut snake); // Might inverse it in the futur : snake.eat(apple[i].kind)
+            apples.remove(i);
 
-        // Amount of empty cell
-        // Note: if the snake eats 2 apples at once (might happen when we add more stuff), that amount will be inferior to the actual amount of empty cells
-        let cells_left = rows * cols - snake.pos.len() as i32 - apples.len() as i32;
-
-        // With `x` the amount of apples eaten
-        // Grow the snake `x` times, then respawn `x` apples if enough space is available
-        for _ in 0..(old_apple_count - apples.len()) {
-            // Push duplicate Vec2 at the front of snake to compensate for removal below
-            // Also means that if the snake somehow eats 2 apples at once it will indeed grow twice
-            snake.pos.push_front(*snake.pos.front().unwrap());
+            // Amount of empty cell (-1 to account for the tail which is removed in filter, to get rid of duplicates created when eating an apple)
+            let cells_left = rows * cols - snake.body.len() as i32 - apples.len() as i32;
 
             if cells_left <= 0 {
                 continue;
@@ -296,13 +389,20 @@ pub fn main() {
 
             let new_apple = loop {
                 let empty_cell = Vec2::rand(0..cols, 0..rows); // Randomly trying in a loop is an horribly unoptimized way of doing it, but it'll do for now
-                if !(snake.pos.contains(&empty_cell) || apples.contains(&empty_cell)) {
+                if !(snake.body.iter().any(|segment| segment.pos == empty_cell) || apples.iter().any(|apple| apple.pos == empty_cell)) {
                     break empty_cell;
                 }
             };
-            apples.push(new_apple);
+            apples.push(Apple {
+                pos: new_apple,
+                kind: AppleType::rand(),
+            });
         }
 
-        snake.pos.pop_front();
+        if snake.growth_left > 0 {
+            snake.growth_left -= 1;
+        } else {
+            snake.body.pop_front();
+        }
     }
 }
