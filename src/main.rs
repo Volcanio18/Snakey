@@ -23,7 +23,7 @@ pub fn main() {
     const WINDOW_WIDTH: u32 = 800;
     const WINDOW_HEIGHT: u32 = 600;
 
-    const CELL_SIZE: u32 = 100; // Temporary
+    const CELL_SIZE: u32 = 20; // Temporary
     const {
         assert!(CELL_SIZE > 3);
     }

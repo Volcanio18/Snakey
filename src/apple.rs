@@ -1,5 +1,7 @@
 use sdl3::pixels::Color;
 
+use ::rand::prelude::IndexedRandom;
+
 use crate::snake::*;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -28,8 +30,7 @@ impl From<AppleType> for Color {
 
 impl AppleType {
     pub fn rand() -> AppleType {
-        //*[AppleType::Classic, AppleType::Reverse, AppleType::Shrink].choose(&mut rand::rng()).unwrap()
-        AppleType::Reverse
+        *[AppleType::Classic, AppleType::Reverse, AppleType::Shrink].choose(&mut rand::rng()).unwrap()
     }
 }
 
