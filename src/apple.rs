@@ -30,7 +30,8 @@ impl From<AppleType> for Color {
 
 impl AppleType {
     pub fn rand() -> AppleType {
-        *[AppleType::Classic, AppleType::Shrink].choose(&mut rand::rng()).unwrap()
+        //*[AppleType::Classic, AppleType::Shrink].choose(&mut rand::rng()).unwrap()
+        AppleType::Reverse
     }
 }
 
@@ -63,10 +64,16 @@ impl Apple {
         snake.growth_left += 1;
         snake.body.make_contiguous().reverse();
 
+        // Old tail is now the head, so we calculate directions for each segment pointing toward the new head
         for i in 0..snake.body.len() - 1 {
             snake.body[i].dir = Direction::direction_between(snake.body[i].pos, snake.body[i + 1].pos).unwrap();
         }
 
+        // Make the new head go the opposite direction from the tail
+        let new_head_pos = snake.body.back().unwrap().pos;
+        let prev_pos = snake.body.get(snake.body.len() - 2).unwrap().pos; // Segment just before the head
+
+        snake.body.back_mut().unwrap().dir = Direction::direction_between(prev_pos, new_head_pos).unwrap();
         snake.next_dir = snake.body.back().unwrap().dir;
     }
 
