@@ -8,7 +8,7 @@ use crate::snake::*;
 pub enum AppleType {
     Classic,
     // Warp, // Need AppState or similar, can't be cleanly implemented without Callback API
-    Reverse, // Temp disabled
+    Reverse,
     Shrink,
 }
 
