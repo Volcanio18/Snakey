@@ -30,8 +30,7 @@ impl From<AppleType> for Color {
 
 impl AppleType {
     pub fn rand() -> AppleType {
-        //*[AppleType::Classic, AppleType::Shrink].choose(&mut rand::rng()).unwrap()
-        AppleType::Reverse
+        *[AppleType::Classic, AppleType::Shrink, AppleType::Reverse].choose(&mut rand::rng()).unwrap()
     }
 }
 
